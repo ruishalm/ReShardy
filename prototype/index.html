@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reshardy — Bancada Modular (4 Etapas)</title>
+  <style>
+    :root {
+      --paper: #f3ebdc;
+      --ink: #2b1d17;
+      --ink-soft: #5c4336;
+      --brass: #b8873d;
+      --brass-light: #dfba74;
+      --copper: #b84a28;
+      --teal: #3f8f9b;
+      --good: #3e7a4f;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background:
+        radial-gradient(circle at 14% 18%, rgba(196, 148, 96, 0.25), transparent 36%),
+        radial-gradient(circle at 86% 80%, rgba(92, 145, 160, 0.22), transparent 38%),
+        radial-gradient(circle at 50% 50%, #f9f4ea 0%, var(--paper) 65%, #e2d4b9 100%);
+      font-family: 'Georgia', 'Times New Roman', serif;
+      color: var(--ink);
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.20;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(80,55,35,0.03) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(90deg, rgba(80,55,35,0.025) 0 1px, transparent 1px 4px);
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    /* Crystal Lens with Kaleidoscopic Prismatic Rim */
+    #lens-overlay {
+      position: fixed; inset: 0; pointer-events: none;
+      opacity: 0; transition: opacity 0.28s ease;
+      display: flex; align-items: center; justify-content: center; z-index: 5;
+    }
+    #lens-overlay.active { opacity: 1; }
+    .lens-ring {
+      width: min(60vh, 60vw); height: min(60vh, 60vw);
+      border-radius: 50%; border: 9px solid var(--ink); position: relative;
+      box-shadow: 0 0 0 5px var(--brass), 0 0 0 10px var(--ink), 0 0 0 200vmax rgba(34, 22, 16, 0.50);
+      overflow: hidden;
+    }
+    .lens-ring::before {
+      content: ""; position: absolute; inset: -6px; border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        rgba(255, 110, 140, 0.48), rgba(255, 210, 90, 0.48),
+        rgba(110, 235, 175, 0.48), rgba(95, 200, 255, 0.52),
+        rgba(195, 120, 255, 0.48), rgba(255, 110, 140, 0.48)
+      );
+      -webkit-mask: radial-gradient(circle, transparent 61%, black 70%);
+      mask: radial-gradient(circle, transparent 61%, black 70%);
+      filter: blur(2px);
+      animation: kaleidoSpin 12s linear infinite;
+    }
+    .lens-ring::after {
+      content: ""; position: absolute; inset: 14px; border-radius: 50%;
+      border: 1.5px dashed rgba(255, 244, 214, 0.72);
+    }
+    @keyframes kaleidoSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    #lens-readout {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      background: rgba(249, 244, 234, 0.95);
+      border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
+      padding: 6px 16px; border-radius: 999px; font-size: 13px;
+      display: none; pointer-events: none; z-index: 15;
+    }
+    #lens-overlay.active + #lens-readout { display: block; }
+
+    .hud-top {
+      position: fixed; top: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; gap: 12px; z-index: 10;
+    }
+    .card {
+      pointer-events: auto;
+      background: rgba(248, 242, 230, 0.94);
+      border: 2px solid var(--ink);
+      box-shadow: 4px 4px 0 rgba(43, 29, 23, 0.85);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+    .order-card { max-width: 390px; }
+    .order-tag {
+      display: inline-block; font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.8px; background: var(--brass-light);
+      border: 1.5px solid var(--ink); border-radius: 4px;
+      padding: 2px 7px; margin-bottom: 5px; font-weight: bold;
+    }
+    .order-card h2 { margin: 0 0 4px; font-size: 16px; }
+    .order-card p { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+    .spec-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+    .pill {
+      font-size: 11px; padding: 3px 7px; border-radius: 6px;
+      border: 1.5px solid var(--ink); background: #fff9ee;
+    }
+    .pill.done { background: #d6edd9; border-color: var(--good); color: #1f4f2b; font-weight: bold; }
+    .pill.curr { background: var(--brass-light); font-weight: bold; }
+
+    .top-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    button, select {
+      font-family: inherit; font-size: 12.5px; font-weight: bold;
+      color: var(--ink); background: #fbf6ec;
+      border: 2px solid var(--ink); border-radius: 7px;
+      padding: 6px 10px; cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: transform 0.08s, background 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--brass-light); }
+    button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.active { background: var(--brass); color: #fffaf0; }
+    button.primary { background: var(--teal); color: #fffaf0; }
+    button.primary:hover:not(:disabled) { background: #337680; }
+
+    .hud-bottom {
+      position: fixed; bottom: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      gap: 12px; pointer-events: none; z-index: 10;
+    }
+    .work-panel { min-width: 410px; max-width: 58vw; }
+    .panel-title { font-size: 13px; font-weight: bold; margin-bottom: 7px; }
+    .diag-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+    .diag-col { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; }
+
+    .gear-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .slot-box {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: #fff9ee; border: 1.5px solid var(--ink); border-radius: 8px;
+      padding: 5px 9px; font-size: 11.5px;
+    }
+    .slot-box.selected { border-color: var(--teal); background: #e3f3f5; }
+    .tic-box {
+      display: flex; align-items: center; gap: 8px;
+      background: #efe4cf; border: 1.5px solid var(--ink); border-radius: 8px;
+      padding: 6px 10px; font-size: 12px;
+    }
+    .tic-led {
+      width: 11px; height: 11px; border-radius: 50%;
+      border: 1.5px solid var(--ink); background: #c95f49;
+    }
+    .tic-led.on { background: #4cb866; box-shadow: 0 0 8px #4cb866; }
+
+    .bulb-slots { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .bulb-slot {
+      min-width: 92px; padding: 5px 8px; border: 1.5px dashed var(--ink-soft);
+      border-radius: 7px; text-align: center; font-size: 12px;
+      background: rgba(255,255,255,0.55); cursor: pointer;
+    }
+    .bulb-slot.filled { border-style: solid; background: #e8f3e9; font-weight: bold; }
+    .bulb-slot.target-sel { border-color: var(--teal); background: #e3f3f5; border-style: solid; }
+
+    .crystal-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      min-width: 86px; padding: 6px 9px; font-size: 12px;
+    }
+    .crystal-swatch {
+      width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--ink);
+      background: conic-gradient(#f2b6c8, #f7e3a8, #b3edd6, #a8dcf7, #d6bbf7, #f2b6c8);
+    }
+
+    .action-card { min-width: 285px; display: flex; flex-direction: column; gap: 7px; }
+    .status-msg { font-size: 12.5px; min-height: 20px; }
+    .status-msg.ok { color: var(--good); font-weight: bold; }
+    .status-msg.err { color: var(--copper); font-weight: bold; }
+    .hint { font-size: 11px; color: var(--ink-soft); }
+
+    #manual-modal {
+      position: fixed; inset: 0; background: rgba(30, 20, 15, 0.55);
+      display: none; align-items: center; justify-content: center; z-index: 30;
+    }
+    #manual-modal.open { display: flex; }
+    .manual-book {
+      width: min(820px, 92vw); max-height: 86vh; overflow-y: auto;
+      background: #f8f1e2; border: 3px solid var(--ink);
+      box-shadow: 8px 8px 0 var(--ink); border-radius: 12px; padding: 18px 22px;
+    }
+    .manual-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 12px;
+    }
+    .manual-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+    .manual-sec {
+      background: #fffaf0; border: 1.5px solid var(--ink); border-radius: 8px;
+      padding: 10px 12px; font-size: 12px; line-height: 1.5;
+    }
+    .manual-sec h3 { margin: 0 0 6px; font-size: 13.5px; color: var(--copper); }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div id="lens-overlay"><div class="lens-ring"></div></div>
+  <div id="lens-readout">Lente de Cristal Ativa — Cor real, desgaste e faces visíveis!</div>
+
+  <div class="hud-top">
+    <div class="card order-card">
+      <div class="order-tag" id="order-num">Cilindro 1 / 3</div>
+      <h2 id="order-title">Cilindro Sem Etiqueta</h2>
+      <p id="order-desc">Inspecione o cilindro 3D e compare com a <b>Lousa (4×4×4)</b> antes de abrir.</p>
+      <div class="spec-pills">
+        <span class="pill curr" id="pill-1">1. Engrenagens</span>
+        <span class="pill" id="pill-2">2. 4 Portinhas</span>
+        <span class="pill" id="pill-3">3. Cristal</span>
+      </div>
+    </div>
+
+    <div class="card top-right">
+      <div class="btn-row">
+        <button onclick="toggleManual(true)">📖 Lousa / Livrinho (4×4×4)</button>
+        <button id="btn-lens-0" class="active" onclick="setLensLevel(0)">Sem Lentes</button>
+        <button id="btn-lens-1" onclick="setLensLevel(1)">1 Lente (2x)</button>
+        <button id="btn-lens-2" onclick="setLensLevel(2)">3 Lentes (4x)</button>
+      </div>
+      <div class="hint">Arraste no cilindro para girar · No Passo 4 use <b>L</b> para as lentes</div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="card work-panel" id="step-panel"></div>
+
+    <div class="card action-card">
+      <div class="status-msg" id="status-msg">Compare o cilindro com a Lousa e selecione os 3 modelos!</div>
+      <div class="btn-row">
+        <button class="primary" id="btn-action" onclick="confirmStep()">Confirmar Diagnóstico</button>
+        <button id="btn-next" style="display:none" onclick="nextOrder()">Próximo Cilindro →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lousa / Livrinho 4x4x4 -->
+  <div id="manual-modal" onclick="if(event.target===this) toggleManual(false)">
+    <div class="manual-book">
+      <div class="manual-header">
+        <h2 style="margin:0; font-size:18px;">📖 Lousa da Oficina — Catálogo (4 × 4 × 4)</h2>
+        <button onclick="toggleManual(false)">Fechar</button>
+      </div>
+      <div class="manual-grid">
+        <div class="manual-sec">
+          <h3>1. Corpos (Cor da Pasta + Slots)</h3>
+          <b>Corpo I (Pasta Verde):</b> Slots <code>● → ◆ → ▲ → ■</code><br/>
+          <b>Corpo II (Água Azul):</b> Slots <code>◆ → ● → ■ → ▲</code><br/>
+          <b>Corpo III (Pasta Bege):</b> Slots <code>▲ → ■ → ● → ◆</code><br/>
+          <b>Corpo IV (Pasta Marrom):</b> Slots <code>■ → ▲ → ◆ → ●</code>
+        </div>
+        <div class="manual-sec">
+          <h3>2. Tampas Clockwork (Reloginho Final)</h3>
+          <b>Tampa Alfa:</b> 4 engr. · Aro <b>Dourado</b> · <b>120 RPM</b><br/>
+          <b>Tampa Beta:</b> 4 engr. · Aro <b>Cobre</b> · <b>60 RPM</b><br/>
+          <b>Tampa Gama:</b> 5 engr. (conc.) · Aro <b>Prateado</b> · <b>90 RPM</b><br/>
+          <b>Tampa Delta:</b> 5 engr. (conc.) · Aro <b>Turquesa</b> · <b>45 RPM</b>
+        </div>
+        <div class="manual-sec">
+          <h3>3. Cristais Longos (Base do U)</h3>
+          <b>Corpo I (Verde)</b> → Cristal de <b>Vida &amp; Tempo</b> (Verde)<br/>
+          <b>Corpo II (Água)</b> → Cristal de <b>Água</b> (Azul)<br/>
+          <b>Corpo III (Bege)</b> → Cristal de <b>Vapor</b> (Turquesa)<br/>
+          <b>Corpo IV (Marrom)</b> → Cristal de <b>Calor</b> (Âmbar)<br/>
+          <small style="color:#6b5245">As faces exatas você confere no encaixe da base do U na Etapa 4 usando as lentes nas amostras!</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const CAP_DIAL_COLORS = {
+      Alfa: 0xe8c468,   // Dourado
+      Beta: 0xb85a38,   // Cobre
+      Gama: 0x9aa8ad,   // Prateado
+      Delta: 0x4da6a9   // Turquesa
+    };
+
+    // Player inspects the 3D cylinder (paste color, pin count, dial bezel color) and matches with Lousa!
+    const ORDERS = [
+      {
+        clientNote: "Gire o cilindro para observar a pasta interna, o número de pinos no tampo e a cor do aro do reloginho.",
+        pasteColor: 0x4f7c54,
+        bodyType: "I",
+        capType: "Alfa",
+        crystalType: "Vida",
+        // 4-gear train: [Pino1(fixo 24), Pino2(missing), Pino3(fixo 12), Pino4(missing)]
+        // Dial RPM = 60 * (g0 / g1) * (g2 / g3) -> Target = 120 RPM (e.g. g1=12, g3=12 -> 60*2*1 = 120)
+        gears: [
+          { fixed: true, teeth: 24, concentric: false },
+          { fixed: false, teeth: null, concentric: false },
+          { fixed: true, teeth: 12, concentric: false },
+          { fixed: false, teeth: null, concentric: false }
+        ],
+        targetRPM: 120,
+        slotOrder: ["fino", "medio", "largo", "valvula"],
+        needKind: "vida",
+        needSides: 8
+      },
+      {
+        clientNote: "Novo cilindro na bancada! Observe a cor do líquido, os pinos no topo e o aro do reloginho.",
+        pasteColor: 0x5ca7bd,
+        bodyType: "II",
+        capType: "Gama",
+        crystalType: "Agua",
+        // 5-gear train with concentric pair at index 1/2!
+        // Dial RPM = 60 * (g0 / g1) * (g2 / g4) -> Target = 90 RPM (g0=24, g1=16, g2=12, g4=12 -> 60*1.5*1 = 90)
+        gears: [
+          { fixed: true, teeth: 24, concentric: false },
+          { fixed: false, teeth: null, concentric: true, level: 0 }, // outer concentric
+          { fixed: true, teeth: 12, concentric: true, level: 1 },   // inner concentric
+          { fixed: true, teeth: 16, concentric: false },
+          { fixed: false, teeth: null, concentric: false }
+        ],
+        targetRPM: 90,
+        slotOrder: ["medio", "fino", "valvula", "largo"],
+        needKind: "agua",
+        needSides: 6
+      },
+      {
+        clientNote: "Terceiro cilindro na bancada! Compare pasta, pinos e aro do reloginho com a Lousa.",
+        pasteColor: 0x69422c,
+        bodyType: "IV",
+        capType: "Delta",
+        crystalType: "Calor",
+        // Target = 45 RPM (g0=12, g1=16, g2=12, g4=12 -> 60*0.75*1 = 45)
+        gears: [
+          { fixed: true, teeth: 12, concentric: false },
+          { fixed: false, teeth: null, concentric: true, level: 0 },
+          { fixed: true, teeth: 12, concentric: true, level: 1 },
+          { fixed: true, teeth: 16, concentric: false },
+          { fixed: false, teeth: null, concentric: false }
+        ],
+        targetRPM: 45,
+        slotOrder: ["valvula", "largo", "medio", "fino"],
+        needKind: "calor",
+        needSides: 10
+      }
+    ];
+
+    const GEAR_PILE = [8, 12, 16, 24];
+    const BULB_DEFS = {
+      fino:    { id: "fino",    sym: "●", label: "● Fino",    r: 0.040, col: 0x4f7c54 },
+      medio:   { id: "medio",   sym: "◆", label: "◆ Médio",   r: 0.052, col: 0x8d8f8b },
+      largo:   { id: "largo",   sym: "▲", label: "▲ Largo",   r: 0.066, col: 0xc9b086 },
+      valvula: { id: "valvula", sym: "■", label: "■ Válvula", r: 0.054, col: 0x69422c }
+    };
+
+    const CRYSTALS = [
+      { id: "a", name: "Amostra A", kind: "agua",  sides: 6,  color: "#57bce6", charge: 0.90 },
+      { id: "b", name: "Amostra B", kind: "vida",  sides: 8,  color: "#688565", charge: 0.14 },
+      { id: "c", name: "Amostra C", kind: "vida",  sides: 8,  color: "#79d966", charge: 0.92 },
+      { id: "d", name: "Amostra D", kind: "calor", sides: 10, color: "#eb8338", charge: 0.88 },
+      { id: "e", name: "Amostra E", kind: "calor", sides: 10, color: "#8c6954", charge: 0.16 }
+    ];
+
+    let orderIdx = 0;
+    let step = 1; // 1=Gears+Dial->Open 4 doors, 2=4 Tubes->Unlock U, 3=Crystal+Lens, 4=Done
+    let curGears = [];
+    let selectedMissingPin = null;
+    let doorsOpen = 0.0;
+    let slotAssignments = [null, null, null, null];
+    let selectedTubeForSlot = null;
+    let selectedCrystalIdx = 2;
+    let lensLevel = 0;
+    let bulbFill = 0.05;
+
+    function cloneOrderGears(o) {
+      return o.gears.map(g => ({ ...g }));
+    }
+    curGears = cloneOrderGears(ORDERS[0]);
+    selectedMissingPin = curGears.findIndex(g => !g.fixed);
+
+    // --- Three.js Scene ---
+    const wrap = document.getElementById("canvas-wrap");
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.05, 50);
+    camera.position.set(-0.65, 1.05, 3.8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    wrap.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    scene.add(new THREE.AmbientLight(0xfff4e0, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xfff2d6, 2.0);
+    keyLight.position.set(3, 5, 4);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x8fd6e8, 0.9);
+    rimLight.position.set(-4, 2, -2);
+    scene.add(rimLight);
+
+    // Wooden workshop table surface underneath
+    const tableGroup = new THREE.Group();
+    tableGroup.position.set(0, -0.92, -0.2);
+    scene.add(tableGroup);
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6f4a2e, roughness: 0.78, metalness: 0.05 });
+    const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(10, 0.14, 6), woodMat);
+    tableGroup.add(tableMesh);
+
+    function makeWatercolorHatchedMaterial(hexColor, hatchDensity = 45.0) {
+      return new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(hexColor) }, uHatch: { value: hatchDensity } },
+        vertexShader: `
+          varying vec3 vNormal; varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz; vNormal = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor; uniform float uHatch;
+          varying vec3 vNormal; varying vec3 vWorldPos;
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float noise(vec2 p) {
+            vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y);
+          }
+          void main() {
+            vec3 N = normalize(vNormal);
+            float ndl = dot(N, normalize(vec3(0.55, 0.75, 0.65))) * 0.5 + 0.5;
+            float blotch = noise(vWorldPos.xy * 6.5 + vWorldPos.z * 3.0);
+            vec3 base = uColor * mix(0.88, 1.10, blotch);
+            float shade = smoothstep(0.32, 0.38, ndl) * 0.42 + 0.58;
+            vec3 col = mix(base * vec3(0.62, 0.50, 0.56), base, shade);
+            float hatch1 = step(0.82, sin((vWorldPos.x + vWorldPos.y) * uHatch));
+            col = mix(col, vec3(0.17, 0.11, 0.09), hatch1 * (1.0 - smoothstep(0.25, 0.52, ndl)) * 0.32);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+    }
+
+    function addInkOutline(mesh, thickness = 1.035) {
+      const out = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x2b1d17, side: THREE.BackSide }));
+      out.scale.setScalar(thickness);
+      mesh.add(out);
+    }
+
+    // --- Cylinder Assembly ---
+    const cylGroup = new THREE.Group();
+    cylGroup.position.set(-1.12, -0.08, 0);
+    cylGroup.rotation.x = 0.32;
+    scene.add(cylGroup);
+
+    const bronzeCapMat = makeWatercolorHatchedMaterial(0xc49558, 42.0);
+    const darkBrassMat = makeWatercolorHatchedMaterial(0x7a5128, 52.0);
+    const tubeMat = makeWatercolorHatchedMaterial(0xc99c55, 48.0);
+    const steelMat = makeWatercolorHatchedMaterial(0x9aa8ad, 46.0);
+    const gearMats = [
+      makeWatercolorHatchedMaterial(0xe8c468, 44.0),
+      makeWatercolorHatchedMaterial(0xb85a38, 44.0),
+      makeWatercolorHatchedMaterial(0x9aa8ad, 44.0),
+      makeWatercolorHatchedMaterial(0xd99c4e, 44.0),
+      makeWatercolorHatchedMaterial(0x6e9c96, 44.0)
+    ];
+    const pasteMat = new THREE.MeshStandardMaterial({ color: ORDERS[0].pasteColor, roughness: 0.65, metalness: 0.0 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xeaf6f7, transparent: true, opacity: 0.30, roughness: 0.08, transmission: 0.5, depthWrite: false
+    });
+
+    // Placeholder groups populated cleanly from Blender workbench_kit.glb
+    const kitParts = { gears: {}, bulbs: {} };
+    const pasteMeshes = [];
+    const glbBodyGroup = new THREE.Group();
+    cylGroup.add(glbBodyGroup);
+
+    // 3D Clockwork Gear Train (4 or 5 gears, including concentric!) + Final Dial ("Reloginho Final")
+    const gearTrainGroup = new THREE.Group();
+    gearTrainGroup.position.set(0, 0.80, 0);
+    cylGroup.add(gearTrainGroup);
+    let gearMeshes = [];
+
+    // Final Dial ("Reloginho Final") mounted at front-center of top cap, clear of all 4 portinhas
+    const dialGroup = new THREE.Group();
+    dialGroup.position.set(0.0, 0.81, 0.34);
+    cylGroup.add(dialGroup);
+    const dialBezelMat = makeWatercolorHatchedMaterial(CAP_DIAL_COLORS[ORDERS[0].capType], 48.0);
+    const dialBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.04, 18), dialBezelMat);
+    addInkOutline(dialBezel, 1.06);
+    dialGroup.add(dialBezel);
+    const dialFace = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.045, 18), new THREE.MeshBasicMaterial({ color: 0xfbf4e4 }));
+    dialGroup.add(dialFace);
+    const dialNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.055, 0.055), new THREE.MeshBasicMaterial({ color: 0xb83628 }));
+    dialNeedle.position.set(0, 0.025, 0.015);
+    dialGroup.add(dialNeedle);
+
+    function create3DGear(teeth, mat) {
+      if (kitParts.gears[teeth]) {
+        const g = kitParts.gears[teeth].clone();
+        g.position.set(0, 0, 0);
+        g.traverse((ch) => {
+          if (ch.isMesh) {
+            ch.material = mat;
+          }
+        });
+        return g;
+      }
+      const g = new THREE.Group();
+      const pitchR = teeth * 0.0046;
+      const bodyR = Math.max(0.018, pitchR - 0.008);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(bodyR, bodyR, 0.042, 18), mat);
+      addInkOutline(hub, 1.05);
+      g.add(hub);
+      return g;
+    }
+
+    function rebuild3DGears() {
+      while (gearTrainGroup.children.length) gearTrainGroup.remove(gearTrainGroup.children[0]);
+      gearMeshes = [];
+      const PITCH = 0.0046;
+      // Place gears along a clean gentle arc on the top cap at exact meshing distance (r_prev + r_cur)!
+      let curX = -0.22;
+      let curZ = 0.02;
+      let prevR = 0;
+      const arcAngles = [0, -0.35, 0.0, 0.45, -0.25];
+
+      curGears.forEach((gSpec, idx) => {
+        const effTeeth = gSpec.teeth || 12;
+        const r = effTeeth * PITCH;
+        const yOff = (gSpec.concentric && gSpec.level === 1) ? 0.046 : 0.0;
+
+        if (idx > 0 && !(gSpec.concentric && gSpec.level === 1)) {
+          const dist = prevR + r;
+          const ang = arcAngles[idx] || 0;
+          curX += Math.cos(ang) * dist;
+          curZ += Math.sin(ang) * dist;
+        }
+
+        // Brass axle pin
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.11, 10), darkBrassMat);
+        pin.position.set(curX, 0.025, curZ);
+        addInkOutline(pin, 1.08);
+        gearTrainGroup.add(pin);
+
+        if (gSpec.teeth) {
+          const group = create3DGear(gSpec.teeth, gearMats[idx % gearMats.length]);
+          group.position.set(curX, yOff, curZ);
+          const phase = (idx % 2 === 1) ? (Math.PI / gSpec.teeth) : 0.0;
+          group.rotation.y = phase;
+          gearTrainGroup.add(group);
+          gearMeshes.push({ group, teeth: gSpec.teeth, dir: idx % 2 === 0 ? 1 : -1, phase });
+        }
+        prevR = r;
+      });
+    }
+
+    // 4 Rim Ports with Hinged Trapdoors ("4 portinhas na borda") + Tube Slots
+    const doorGroups = [];
+    const bulbSlotGroups = [];
+    const bulbFillMeshes = [];
+    const portAngles = [-Math.PI * 0.72, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.72];
+
+    for (let i = 0; i < 4; i++) {
+      const ang = portAngles[i];
+      const bx = Math.sin(ang) * 0.37;
+      const bz = Math.cos(ang) * 0.37;
+
+      const portGrp = new THREE.Group();
+      portGrp.position.set(bx, 0.78, bz);
+      cylGroup.add(portGrp);
+
+      // Steel socket rim
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.060, 0.064, 0.035, 12), steelMat);
+      addInkOutline(rim, 1.06);
+      portGrp.add(rim);
+
+      // Hinged Trapdoor ("portinha") covering the socket when closed
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(0, 0.022, -0.055);
+      portGrp.add(doorPivot);
+      const doorLid = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.016, 12), darkBrassMat);
+      doorLid.position.set(0, 0, 0.055);
+      addInkOutline(doorLid, 1.06);
+      doorPivot.add(doorLid);
+      doorGroups.push(doorPivot);
+
+      bulbSlotGroups.push(portGrp);
+    }
+
+    function rebuild3DBulbs() {
+      bulbSlotGroups.forEach((portGrp, idx) => {
+        // Keep rim (0) and doorPivot (1), remove any old bulb (2+)
+        while (portGrp.children.length > 2) portGrp.remove(portGrp.children[2]);
+        bulbFillMeshes[idx] = null;
+
+        const tid = slotAssignments[idx];
+        if (!tid) return;
+        const def = BULB_DEFS[tid];
+
+        const fillGeo = new THREE.CylinderGeometry(def.r * 0.80, def.r * 0.80, 0.22, 12);
+        fillGeo.translate(0, 0.11, 0);
+        const fillMesh = new THREE.Mesh(fillGeo, new THREE.MeshToonMaterial({ color: def.col }));
+        fillMesh.position.y = 0.01;
+        fillMesh.scale.y = bulbFill;
+        portGrp.add(fillMesh);
+        bulbFillMeshes[idx] = fillMesh;
+
+        const bKey = tid.charAt(0).toUpperCase() + tid.slice(1);
+        if (kitParts.bulbs[bKey]) {
+          const bGlass = kitParts.bulbs[bKey].clone();
+          bGlass.position.set(0, 0.0, 0);
+          bGlass.traverse((ch) => { if (ch.isMesh) ch.material = glassMat; });
+          portGrp.add(bGlass);
+        } else {
+          const bGlass = new THREE.Mesh(new THREE.CylinderGeometry(def.r, def.r, 0.24, 14), glassMat);
+          bGlass.position.y = 0.13;
+          addInkOutline(bGlass, 1.06);
+          portGrp.add(bGlass);
+        }
+      });
+    }
+
+    // U-Tube + Socket Crystal Holder (geometry loaded from Blender GLB!)
+    const uZ = 0.53;
+    const uSocketGroup = new THREE.Group();
+    uSocketGroup.position.set(0, -0.13, uZ);
+    cylGroup.add(uSocketGroup);
+    function rebuildUSocket(sides) {
+      while (uSocketGroup.children.length) uSocketGroup.remove(uSocketGroup.children[0]);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.04, sides), steelMat);
+      addInkOutline(rim, 1.06);
+      uSocketGroup.add(rim);
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.045, sides), new THREE.MeshBasicMaterial({ color: 0x1e130e }));
+      uSocketGroup.add(hole);
+    }
+    rebuildUSocket(ORDERS[0].needSides);
+
+    const socketCrystalHolder = new THREE.Group();
+    socketCrystalHolder.position.set(0, 0.04, uZ);
+    cylGroup.add(socketCrystalHolder);
+
+    // --- Right: Tweezers + Long Finger Crystal (Only visible in Step 4!) ---
+    const handGroup = new THREE.Group();
+    handGroup.position.set(0.76, 0.08, 0.65);
+    scene.add(handGroup);
+
+    const tweezerGroup = new THREE.Group();
+    tweezerGroup.position.set(0, -0.32, 0);
+    handGroup.add(tweezerGroup);
+    const armGeo = new THREE.BoxGeometry(0.020, 0.36, 0.028);
+    const armL = new THREE.Mesh(armGeo, tubeMat);
+    armL.position.set(-0.042, 0, 0); armL.rotation.z = -0.10; addInkOutline(armL, 1.08); tweezerGroup.add(armL);
+    const armR = new THREE.Mesh(armGeo, tubeMat);
+    armR.position.set(0.042, 0, 0); armR.rotation.z = 0.10; addInkOutline(armR, 1.08); tweezerGroup.add(armR);
+
+    function createLongCrystalGeometry(sides, radius = 0.068, height = 0.50) {
+      const pos = [];
+      const halfBody = height * 0.36, tipY = height * 0.50;
+      const top = [0, tipY, 0], bot = [0, -tipY, 0];
+      const rTop = radius * 0.92, rBot = radius;
+      for (let i = 0; i < sides; i++) {
+        const a0 = (i / sides) * Math.PI * 2, a1 = ((i + 1) / sides) * Math.PI * 2;
+        const t0 = [Math.cos(a0) * rTop, halfBody, Math.sin(a0) * rTop];
+        const t1 = [Math.cos(a1) * rTop, halfBody, Math.sin(a1) * rTop];
+        const b0 = [Math.cos(a0) * rBot, -halfBody, Math.sin(a0) * rBot];
+        const b1 = [Math.cos(a1) * rBot, -halfBody, Math.sin(a1) * rBot];
+        pos.push(...t0, ...b1, ...b0);
+        pos.push(...t0, ...t1, ...b1);
+        pos.push(...top, ...t1, ...t0);
+        pos.push(...bot, ...b0, ...b1);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function makeCrystalMaterial(c) {
+      return new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(c.color) }, uCharge: { value: c.charge }, uLens: { value: 0.0 }, uTime: { value: 0.0 } },
+        vertexShader: `
+          varying vec3 vNormal; varying vec3 vViewDir;
+          void main() {
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor; uniform float uCharge; uniform float uLens; uniform float uTime;
+          varying vec3 vNormal; varying vec3 vViewDir;
+          vec3 rainbow(float t) { return 0.58 + 0.42 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))); }
+          void main() {
+            vec3 N = normalize(vNormal); vec3 V = normalize(vViewDir);
+            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 1.5);
+            float light = dot(N, normalize(vec3(0.65, 0.75, 0.55))) * 0.5 + 0.5;
+            vec3 pearl = mix(vec3(0.88, 0.86, 0.84), rainbow(fresnel * 1.4 + N.x * 0.4 + N.y * 0.3 + uTime * 0.22), 0.68) * (0.78 + 0.22 * light);
+            float toon = smoothstep(0.36, 0.48, light) * 0.45 + 0.55;
+            vec3 iriTrue = rainbow(fresnel * 1.6 + N.x * 0.5 + uTime * 0.2);
+            vec3 lensAlive = mix(uColor * toon, iriTrue, clamp(uCharge * (0.20 + 0.72 * fresnel), 0.0, 0.85));
+            vec3 lensDead = uColor * 0.62 * toon;
+            vec3 lensCol = mix(lensDead, lensAlive, smoothstep(0.12, 0.55, uCharge));
+            gl_FragColor = vec4(mix(pearl, lensCol, smoothstep(0.15, 0.85, uLens)), 1.0);
+          }
+        `
+      });
+    }
+
+    let activeCrystalMesh = null, wireframeMesh = null;
+    function buildHeldCrystal(idx) {
+      if (activeCrystalMesh) handGroup.remove(activeCrystalMesh);
+      const c = CRYSTALS[idx];
+      const geo = createLongCrystalGeometry(c.sides, 0.068, 0.48);
+      activeCrystalMesh = new THREE.Mesh(geo, makeCrystalMaterial(c));
+      addInkOutline(activeCrystalMesh, 1.045);
+      wireframeMesh = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo, 1),
+        new THREE.LineBasicMaterial({ color: 0x2b1d17, transparent: true, opacity: 0.0 })
+      );
+      activeCrystalMesh.add(wireframeMesh);
+      handGroup.add(activeCrystalMesh);
+      updateLensVisuals();
+    }
+
+    function buildSocketCrystal(c) {
+      while (socketCrystalHolder.children.length) socketCrystalHolder.remove(socketCrystalHolder.children[0]);
+      if (!c) return;
+      const geo = createLongCrystalGeometry(c.sides, 0.056, 0.34);
+      const mat = makeCrystalMaterial(c);
+      mat.uniforms.uLens.value = 1.0;
+      const m = new THREE.Mesh(geo, mat);
+      addInkOutline(m, 1.06);
+      socketCrystalHolder.add(m);
+    }
+
+    // --- Game Logic ---
+    function computeDialRPM() {
+      if (curGears.some(g => !g.teeth)) return 0;
+      if (curGears.length === 4) {
+        return Math.round(60 * (curGears[0].teeth / curGears[1].teeth) * (curGears[2].teeth / curGears[3].teeth));
+      } else {
+        return Math.round(60 * (curGears[0].teeth / curGears[1].teeth) * (curGears[2].teeth / curGears[4].teeth));
+      }
+    }
+
+    function setStatus(text, kind) {
+      const el = document.getElementById("status-msg");
+      el.textContent = text;
+      el.className = "status-msg " + (kind || "");
+    }
+
+    function renderStepPanel() {
+      const o = ORDERS[orderIdx];
+      const panel = document.getElementById("step-panel");
+      const btnAct = document.getElementById("btn-action");
+      document.getElementById("order-num").textContent = `Cilindro ${orderIdx + 1} / ${ORDERS.length}`;
+      document.getElementById("order-title").textContent = "Cilindro na Bancada";
+      document.getElementById("order-desc").textContent = o.clientNote;
+
+      [1, 2, 3].forEach(i => {
+        const p = document.getElementById(`pill-${i}`);
+        p.className = "pill" + (step > i ? " done" : step === i ? " curr" : "");
+      });
+
+      if (step === 1) {
+        const rpm = computeDialRPM();
+        let html = `<div class="panel-title">Etapa 1 — Observe os pinos e a cor do aro na Lousa, e ajuste as engrenagens até o Reloginho rodar OK</div><div class="gear-row">`;
+        curGears.forEach((g, idx) => {
+          if (g.fixed) {
+            html += `<div class="slot-box"><span>Pino ${idx+1}${g.concentric?' (Conc.)':''}</span><b>${g.teeth}d (fixa)</b></div>`;
+          } else {
+            const sel = selectedMissingPin === idx;
+            html += `<div class="slot-box ${sel?'selected':''}" style="cursor:pointer" onclick="selectPin(${idx})">
+              <span>Pino ${idx+1}${g.concentric?' (Conc.)':''}</span>
+              <b>${g.teeth ? g.teeth + 'd' : 'FALTANDO'}</b>
+            </div>`;
+          }
+        });
+        html += `<div class="tic-box"><span class="tic-led ${rpm === o.targetRPM ? 'on' : ''}"></span><span>Reloginho: <b>${rpm} RPM</b></span></div></div>`;
+        html += `<div class="btn-row" style="justify-content:flex-start; margin-top:7px;">
+          <span style="font-size:11.5px; align-self:center;">Pilha:</span>`;
+        GEAR_PILE.forEach(t => {
+          html += `<button onclick="placeGear(${t})">${t} dentes</button>`;
+        });
+        html += `</div>`;
+        panel.innerHTML = html;
+        btnAct.textContent = "Abrir 4 Portinhas";
+        btnAct.disabled = false;
+        btnAct.style.display = "inline-block";
+      } else if (step === 2) {
+        let html = `<div class="panel-title">Etapa 2 — Portinhas Abertas! Veja a pasta no vidro, consulte a Lousa e encaixe os 4 Tubinhos</div><div class="bulb-slots">`;
+        for (let i = 0; i < 4; i++) {
+          const reqSym = BULB_DEFS[o.slotOrder[i]].sym;
+          const placed = slotAssignments[i];
+          const isSel = selectedTubeForSlot === i;
+          html += `<div class="bulb-slot ${placed?'filled':''} ${isSel?'target-sel':''}" onclick="selectSlot(${i})">
+            Slot ${i+1} (${reqSym})<br/><small>${placed ? BULB_DEFS[placed].label : 'Vazio'}</small>
+          </div>`;
+        }
+        html += `</div><div class="btn-row" style="justify-content:flex-start;">
+          <span style="font-size:11.5px; align-self:center;">Tubinhos:</span>`;
+        Object.values(BULB_DEFS).forEach(b => {
+          const used = slotAssignments.includes(b.id);
+          html += `<button ${used?'disabled':''} onclick="placeTubeInSlot('${b.id}')">${b.label}</button>`;
+        });
+        html += `<button onclick="resetSlots()">↺ Limpar</button></div>`;
+        panel.innerHTML = html;
+        btnAct.textContent = "Destravar Cristal no U";
+        btnAct.disabled = slotAssignments.some(x => !x);
+        btnAct.style.display = "inline-block";
+      } else {
+        let html = `<div class="panel-title">Etapa 3 — Veja o encaixe facetado no U, use a Lente (L) nas amostras e encaixe o Cristal</div><div class="btn-row" style="justify-content:flex-start">`;
+        CRYSTALS.forEach((c, idx) => {
+          html += `<button class="crystal-btn ${idx===selectedCrystalIdx?'active':''}" onclick="selectCrystal(${idx})"><span class="crystal-swatch"></span><span>${c.name}</span></button>`;
+        });
+        html += `</div>`;
+        panel.innerHTML = html;
+        btnAct.textContent = "Encaixar no U Central";
+        btnAct.disabled = step === 4;
+        btnAct.style.display = step === 4 ? "none" : "inline-block";
+      }
+    }
+
+    window.toggleManual = (open) => document.getElementById("manual-modal").classList.toggle("open", open);
+    window.selectPin = (idx) => { selectedMissingPin = idx; renderStepPanel(); };
+    window.placeGear = (teeth) => {
+      if (selectedMissingPin === null || curGears[selectedMissingPin].fixed) return;
+      curGears[selectedMissingPin].teeth = teeth;
+      // Auto-advance to next empty missing pin if any
+      const nextEmpty = curGears.findIndex(g => !g.fixed && !g.teeth);
+      if (nextEmpty !== -1) selectedMissingPin = nextEmpty;
+      rebuild3DGears();
+      renderStepPanel();
+    };
+
+    window.selectSlot = (i) => { selectedTubeForSlot = i; renderStepPanel(); };
+    window.placeTubeInSlot = (tid) => {
+      let target = selectedTubeForSlot;
+      if (target === null || slotAssignments[target] !== null) {
+        target = slotAssignments.findIndex(x => x === null);
+      }
+      if (target === -1) return;
+      slotAssignments[target] = tid;
+      selectedTubeForSlot = slotAssignments.findIndex(x => x === null);
+      if (selectedTubeForSlot === -1) selectedTubeForSlot = null;
+      rebuild3DBulbs();
+      renderStepPanel();
+    };
+    window.resetSlots = () => {
+      slotAssignments = [null, null, null, null];
+      selectedTubeForSlot = 0;
+      rebuild3DBulbs();
+      renderStepPanel();
+    };
+
+    window.selectCrystal = (idx) => {
+      selectedCrystalIdx = idx;
+      buildHeldCrystal(idx);
+      renderStepPanel();
+    };
+
+    function updateLensVisuals() {
+      if (activeCrystalMesh) activeCrystalMesh.material.uniforms.uLens.value = lensLevel / 2.0;
+      if (wireframeMesh) wireframeMesh.material.opacity = lensLevel === 0 ? 0.0 : lensLevel === 1 ? 0.18 : 0.72;
+    }
+    window.setLensLevel = (lvl) => {
+      lensLevel = lvl;
+      [0, 1, 2].forEach(i => document.getElementById(`btn-lens-${i}`).classList.toggle("active", i === lvl));
+      document.getElementById("lens-overlay").classList.toggle("active", lvl > 0);
+      updateLensVisuals();
+    };
+    window.addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "l") window.setLensLevel((lensLevel + 1) % 3); });
+
+    window.confirmStep = () => {
+      const o = ORDERS[orderIdx];
+      if (step === 1) {
+        if (computeDialRPM() !== o.targetRPM) {
+          setStatus(`Reloginho em ${computeDialRPM()} RPM — confira a cor do aro na Lousa (${o.targetRPM} RPM) para abrir as portinhas!`, "err");
+          return;
+        }
+        step = 2;
+        doorsOpen = 1.0;
+        selectedTubeForSlot = 0;
+        setStatus("Reloginho OK — as 4 portinhas abriram! Encaixe cada tubinho no seu slot.", "ok");
+        renderStepPanel();
+      } else if (step === 2) {
+        const ok = o.slotOrder.every((id, i) => slotAssignments[i] === id);
+        if (!ok) {
+          setStatus("Ordem dos tubinhos errada! Confira a cor da pasta na Lousa.", "err");
+          return;
+        }
+        step = 3;
+        buildSocketCrystal(null);
+        setStatus("Tubinhos travados! Base do U destravada — veja o encaixe facetado e use a Lente (L) nos cristais!", "ok");
+        renderStepPanel();
+      } else if (step === 3) {
+        const c = CRYSTALS[selectedCrystalIdx];
+        if (c.kind !== o.needKind || c.sides !== o.needSides) {
+          setStatus(`Cristal errado! Esse tem ${c.sides} faces (${c.kind}), não bate com o encaixe/pasta.`, "err");
+          return;
+        }
+        if (c.charge < 0.65) {
+          setStatus("Cristal gasto (sólido na lente)! Precisa de um com aura viva.", "err");
+          return;
+        }
+        buildSocketCrystal(c);
+        step = 4;
+        window.setLensLevel(0);
+        setStatus("Tudo certo! Circuito fechado — os 4 tubinhos-ampola estão enchendo com a pasta!", "ok");
+        document.getElementById("btn-next").style.display = orderIdx < ORDERS.length - 1 ? "inline-block" : "none";
+        renderStepPanel();
+      }
+    };
+
+    window.nextOrder = () => {
+      if (orderIdx < ORDERS.length - 1) {
+        orderIdx++;
+        const o = ORDERS[orderIdx];
+        step = 1;
+        curGears = cloneOrderGears(o);
+        selectedMissingPin = curGears.findIndex(g => !g.fixed);
+        doorsOpen = 0.0;
+        slotAssignments = [null, null, null, null];
+        bulbFill = 0.05;
+        pasteMat.color.setHex(o.pasteColor);
+        dialBezelMat.uniforms.uColor.value.setHex(CAP_DIAL_COLORS[o.capType]);
+        buildSocketCrystal(CRYSTALS[1]);
+        rebuildUSocket(o.needSides);
+        rebuild3DGears();
+        rebuild3DBulbs();
+        document.getElementById("btn-next").style.display = "none";
+        setStatus("Novo cilindro na bancada! Analise e compare com a Lousa.", "");
+        renderStepPanel();
+      }
+    };
+
+    // Drag logic
+    let dragging = false, dragTarget = "cylinder", prevX = 0, prevY = 0;
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      dragTarget = (step === 3 && (lensLevel > 0 || e.clientX > window.innerWidth * 0.45)) ? "crystal" : "cylinder";
+      prevX = e.clientX; prevY = e.clientY;
+    });
+    window.addEventListener("pointerup", () => { dragging = false; });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - prevX, dy = e.clientY - prevY;
+      prevX = e.clientX; prevY = e.clientY;
+      if (dragTarget === "crystal" && activeCrystalMesh) {
+        activeCrystalMesh.rotation.y += dx * 0.012;
+        activeCrystalMesh.rotation.x += dy * 0.012;
+      } else {
+        cylGroup.rotation.y += dx * 0.012;
+        cylGroup.rotation.x = Math.max(-0.45, Math.min(0.65, cylGroup.rotation.x + dy * 0.008));
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Init + Load high-detail Blender GLB assets
+    new GLTFLoader().load('./assets/workbench_kit.glb', (gltf) => {
+      gltf.scene.traverse((child) => {
+        if (!child.isMesh) return;
+        const nm = child.name;
+        if (nm.startsWith('Gear_')) {
+          const t = parseInt(nm.split('_')[1], 10);
+          kitParts.gears[t] = child.clone();
+        } else if (nm.startsWith('Bulb_')) {
+          const key = nm.split('_')[1];
+          kitParts.bulbs[key] = child.clone();
+        } else if (nm.startsWith('Tweezer_')) {
+          const tw = child.clone();
+          tw.position.set(0, 0.05, 0);
+          tw.traverse(c => { if (c.isMesh) c.material = tubeMat; });
+          tweezerGroup.add(tw);
+        } else {
+          const part = child.clone();
+          if (nm === 'Paste_Core') {
+            part.material = pasteMat;
+            pasteMeshes.push(part);
+          } else if (nm === 'Glass_Body') {
+            part.material = glassMat;
+          }
+          glbBodyGroup.add(part);
+        }
+      });
+      rebuild3DGears();
+    });
+
+    rebuild3DGears();
+    buildSocketCrystal(CRYSTALS[1]);
+    buildHeldCrystal(selectedCrystalIdx);
+    renderStepPanel();
+
+    const targetCamPos = new THREE.Vector3(), targetLook = new THREE.Vector3(), curLook = new THREE.Vector3(-1.1, 0.25, 0);
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      const t = clock.elapsedTime;
+
+      handGroup.visible = (step === 3);
+
+      if (activeCrystalMesh) {
+        activeCrystalMesh.material.uniforms.uTime.value = t;
+        if (!dragging) activeCrystalMesh.rotation.y += dt * 0.24;
+        handGroup.position.y = 0.08 + Math.sin(t * 1.8) * 0.014;
+      }
+      if (socketCrystalHolder.children[0]) {
+        const sc = socketCrystalHolder.children[0];
+        sc.material.uniforms.uTime.value = t;
+        sc.rotation.y += dt * (step === 4 ? 1.6 : 0.15);
+      }
+
+      // Spin gears & Final Dial ("reloginho final")
+      const rpm = computeDialRPM();
+      const gearSpeed = rpm > 0 ? (rpm / 60) * 1.4 : 0.0;
+      gearMeshes.forEach((gm) => {
+        gm.group.rotation.y += dt * gm.dir * gearSpeed * (12 / gm.teeth);
+      });
+      dialNeedle.rotation.y -= dt * gearSpeed * 1.5;
+
+      // Animate 4 hinged rim trapdoors ("4 portinhas")
+      doorGroups.forEach((dp) => {
+        dp.rotation.x += (-doorsOpen * 1.45 - dp.rotation.x) * 0.12;
+      });
+
+      // Fill the 4 bulbs gradually when step === 4
+      const targetFill = step === 4 ? 0.95 : 0.06;
+      bulbFill += (targetFill - bulbFill) * Math.min(1.0, dt * 1.6);
+      bulbFillMeshes.forEach((fm, idx) => {
+        if (fm) fm.scale.y = Math.max(0.05, bulbFill - idx * 0.04);
+      });
+
+      if (lensLevel === 0) {
+        if (step < 3) {
+          targetCamPos.set(-0.65, 1.05, 3.80);
+          targetLook.set(-1.10, 0.28, 0.0);
+        } else {
+          targetCamPos.set(0, 0.48, 4.35);
+          targetLook.set(-0.08, 0.10, 0.0);
+        }
+      } else if (lensLevel === 1) {
+        targetCamPos.set(0.76, 0.12, 1.95);
+        targetLook.copy(handGroup.position);
+      } else {
+        targetCamPos.set(0.76, 0.06, 1.38);
+        targetLook.copy(handGroup.position);
+      }
+      camera.position.lerp(targetCamPos, 0.1);
+      curLook.lerp(targetLook, 0.1);
+      camera.lookAt(curLook);
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
