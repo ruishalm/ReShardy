@@ -1,0 +1,911 @@
+(() => {
+  const SAVE_KEY = "reshardy_vn_save_v1";
+
+  const defaultState = () => ({
+    day: 1,
+    periodIndex: 0, // 0: manha, 1: tarde, 2: noite
+    district: "leste",
+    battery: 5,
+    favors: 2,
+    tools: 100,
+    alert: 0,
+    tension: 0,
+    trustColetores: 0,
+    bag: [
+      { id: "pasta_doce", name: "Porção de Pasta Doce", qty: 1 }
+    ],
+    hypotheses: [],
+    flags: {},
+    currentScene: "intro_1"
+  });
+
+  const PERIODS = [
+    { id: "manha", label: "Manhã" },
+    { id: "tarde", label: "Tarde" },
+    { id: "noite", label: "Noite" }
+  ];
+
+  const state = defaultState();
+
+  const els = {
+    app: document.getElementById("app"),
+    hudDay: document.getElementById("hud-day"),
+    hudPeriod: document.getElementById("hud-period"),
+    hudPeriodIcon: document.getElementById("hud-period-icon"),
+    hudBattery: document.getElementById("hud-battery"),
+    hudAlertNum: document.getElementById("hud-alert-num"),
+    hudAlertNeedle: document.getElementById("hud-alert-needle"),
+    hudTensionNum: document.getElementById("hud-tension-num"),
+    hudTensionNeedle: document.getElementById("hud-tension-needle"),
+    nixieRack: document.getElementById("nixie-rack"),
+    gearSet: document.getElementById("gear-set"),
+    hypCount: document.getElementById("hyp-count"),
+    favorsCount: document.getElementById("favors-count"),
+    btnPouch: document.getElementById("btn-pouch"),
+    bookHypCount: document.getElementById("book-hyp-count"),
+    btnBook: document.getElementById("btn-book"),
+    bookOverlay: document.getElementById("book-overlay"),
+    bookContent: document.getElementById("book-content"),
+    escOverlay: document.getElementById("esc-overlay"),
+    escMsg: document.getElementById("esc-msg"),
+    sceneBg: document.getElementById("scene-bg"),
+    nightLights: document.getElementById("night-lights"),
+    hotspotsLayer: document.getElementById("hotspots-layer"),
+    portraitLayer: document.getElementById("portrait-layer"),
+    portraitImg: document.getElementById("portrait-img"),
+    dialogueBox: document.getElementById("dialogue-box"),
+    speakerTag: document.getElementById("speaker-tag"),
+    dialogueText: document.getElementById("dialogue-text"),
+    choicesList: document.getElementById("choices-list"),
+    btnContinue: document.getElementById("btn-continue")
+  };
+
+  function hasBag(id) {
+    const item = state.bag.find((x) => x.id === id);
+    return item && item.qty > 0;
+  }
+
+  function addBag(item) {
+    const existing = state.bag.find((x) => x.id === item.id);
+    if (existing) existing.qty += item.qty;
+    else state.bag.push({ ...item });
+  }
+
+  function removeBag(item) {
+    const existing = state.bag.find((x) => x.id === item.id);
+    if (!existing) return;
+    existing.qty = Math.max(0, existing.qty - item.qty);
+    state.bag = state.bag.filter((x) => x.qty > 0);
+  }
+
+  function upsertHypothesis(h) {
+    const existing = state.hypotheses.find((x) => x.id === h.id);
+    if (existing) {
+      existing.stage = h.stage || existing.stage;
+      existing.note = h.note || existing.note;
+    } else {
+      state.hypotheses.push({ ...h });
+    }
+  }
+
+  function applyEffects(eff) {
+    if (!eff) return;
+    if (typeof eff.battery === "number") {
+      state.battery = Math.max(0, Math.min(5, state.battery + eff.battery));
+    }
+    if (typeof eff.favors === "number") {
+      state.favors = Math.max(0, state.favors + eff.favors);
+    }
+    if (typeof eff.tools === "number") {
+      state.tools = Math.max(0, Math.min(100, state.tools + eff.tools));
+    }
+    if (typeof eff.setTools === "number") {
+      state.tools = eff.setTools;
+    }
+    if (typeof eff.alert === "number") {
+      state.alert = Math.max(0, Math.min(3, state.alert + eff.alert));
+    }
+    if (typeof eff.tension === "number") {
+      state.tension = Math.max(0, Math.min(3, state.tension + eff.tension));
+    }
+    if (typeof eff.trustColetores === "number") {
+      state.trustColetores += eff.trustColetores;
+    }
+    if (eff.addBag) addBag(eff.addBag);
+    if (eff.removeBag) removeBag(eff.removeBag);
+    if (eff.setFlag) state.flags[eff.setFlag] = true;
+    if (eff.incFlag) state.flags[eff.incFlag] = (state.flags[eff.incFlag] || 0) + 1;
+    if (eff.addHyp) upsertHypothesis(eff.addHyp);
+    if (eff.addHyp2) upsertHypothesis(eff.addHyp2);
+    if (eff.advanceHyp) upsertHypothesis(eff.advanceHyp);
+    if (eff.advancePeriod && state.periodIndex < 2) {
+      state.periodIndex += 1;
+    }
+    if (eff.sleep) {
+      state.day += 1;
+      state.periodIndex = 0;
+      state.battery = 5;
+      // Reset daily flags
+      delete state.flags.helpedRebitToday;
+      delete state.flags.helpedColetoresToday;
+      delete state.flags.helpedVarekToday;
+      delete state.flags.helpedSulToday;
+      delete state.flags.garimpouHoje;
+    }
+  }
+
+  function meetsRequires(req) {
+    if (!req) return { ok: true };
+    if (req.battery && state.battery < req.battery) {
+      return { ok: false, reason: "Sem carga social (0/5)" };
+    }
+    if (req.favors && state.favors < req.favors) {
+      return { ok: false, reason: `Precisa ${req.favors} Favor(es)` };
+    }
+    if (req.tools && state.tools < req.tools) {
+      return { ok: false, reason: "Ferramentas gastas (conserte no Rebit)" };
+    }
+    if (req.toolsBelow && state.tools >= req.toolsBelow) {
+      return { ok: false, reason: "Já estão em 100%" };
+    }
+    if (req.bag && !hasBag(req.bag)) {
+      return { ok: false, reason: "Falta item na bolsa" };
+    }
+    if (req.bagNot && hasBag(req.bagNot)) {
+      return { ok: false, reason: "Você já tem uma tigela pro Cog" };
+    }
+    if (req.flag && !state.flags[req.flag]) {
+      return { ok: false, reason: "Requer descoberta anterior" };
+    }
+    if (req.flagNot && state.flags[req.flagNot]) {
+      return { ok: false, reason: "Já feito" };
+    }
+    return { ok: true };
+  }
+
+  function renderNixie(container, value, max) {
+    container.innerHTML = "";
+    for (let i = 0; i < max; i++) {
+      const tube = document.createElement("span");
+      tube.className = "nixie-tube" + (i < value ? " on" : "");
+      const filament = document.createElement("span");
+      filament.className = "nixie-filament";
+      tube.appendChild(filament);
+      container.appendChild(tube);
+    }
+  }
+
+  // Needle sweep: green on the left, yellow on top, red on the right,
+  // empty quarter at the bottom. Position reads even without color.
+  function needleAngle(value) {
+    return -105 + Math.max(0, Math.min(3, value)) * 70;
+  }
+
+
+  let lastBattery = null;
+  let seenHypotheses = 0;
+
+  function renderHud() {
+    const period = PERIODS[state.periodIndex];
+    const icons = {
+      manha: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 6V3M5.6 8.6 3.8 6.8M18.4 8.6l1.8-1.8"/></svg>',
+      tarde: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>',
+      noite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>'
+    };
+    els.app.className = `period-${period.id}`;
+    els.hudDay.textContent = `Dia ${state.day} · ${period.label}`;
+    els.hudPeriodIcon.innerHTML = icons[period.id] || icons.tarde;
+    const dist = window.KORBIA_WORLD.districts[state.district];
+    els.hudPeriod.textContent = dist ? dist.name : state.district;
+    renderNixie(els.hudBattery, state.battery, 5);
+    if (lastBattery !== null && lastBattery !== state.battery) {
+      els.nixieRack.classList.remove("charge-changed");
+      void els.nixieRack.offsetWidth;
+      els.nixieRack.classList.add("charge-changed");
+      els.gearSet.classList.toggle("burst");
+    }
+    lastBattery = state.battery;
+    els.hudAlertNum.textContent = String(state.alert);
+    els.hudAlertNeedle.style.transform = `rotate(${needleAngle(state.alert)}deg)`;
+    els.hudTensionNum.textContent = String(state.tension);
+    els.hudTensionNeedle.style.transform = `rotate(${needleAngle(state.tension)}deg)`;
+
+    els.favorsCount.textContent = String(state.favors);
+    els.btnPouch.setAttribute("aria-label", `Favores: ${state.favors}. Abrir os inventários`);
+    els.btnPouch.title = `Favores: ${state.favors}`;
+    els.hypCount.textContent = String(state.hypotheses.length);
+    els.bookHypCount.textContent = String(state.hypotheses.length);
+    els.bookHypCount.classList.toggle("hidden", state.hypotheses.length === 0);
+    els.btnBook.classList.toggle("has-new", state.hypotheses.length > seenHypotheses);
+  }
+
+  let typeTimer = null;
+  let fullText = "";
+  let isTyping = false;
+
+  function stopTyping(onDone) {
+    if (typeTimer) {
+      clearInterval(typeTimer);
+      typeTimer = null;
+    }
+    if (isTyping) {
+      isTyping = false;
+      els.dialogueText.textContent = fullText;
+      if (onDone) onDone();
+    }
+  }
+
+  function typeText(text, onDone) {
+    if (typeTimer) clearInterval(typeTimer);
+    fullText = text;
+    isTyping = true;
+    els.dialogueText.textContent = "";
+    let idx = 0;
+    typeTimer = setInterval(() => {
+      idx += 2;
+      if (idx >= fullText.length) {
+        stopTyping(onDone);
+      } else {
+        els.dialogueText.textContent = fullText.slice(0, idx);
+      }
+    }, 18);
+  }
+
+  // Ambient Canvas 2D Particles (dust motes / steam / spores)
+  function initParticles() {
+    const canvas = document.getElementById("fx-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const motes = Array.from({ length: 38 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: 1.2 + Math.random() * 2.2,
+      vx: -0.15 + Math.random() * 0.3,
+      vy: -0.25 - Math.random() * 0.35,
+      alpha: 0.25 + Math.random() * 0.45
+    }));
+
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const isNight = state.periodIndex === 2;
+      for (const m of motes) {
+        m.x += m.vx;
+        m.y += m.vy;
+        if (m.y < -10) { m.y = canvas.height + 10; m.x = Math.random() * canvas.width; }
+        if (m.x < -10) m.x = canvas.width + 10;
+        if (m.x > canvas.width + 10) m.x = -10;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = isNight
+          ? `rgba(140, 235, 255, ${m.alpha})`
+          : `rgba(255, 232, 175, ${m.alpha})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  function renderDistrict(districtId) {
+    stopTyping();
+    state.district = districtId;
+    state.currentScene = null;
+    const dist = window.KORBIA_WORLD.districts[districtId];
+    els.sceneBg.style.opacity = "0";
+    setTimeout(() => {
+      els.sceneBg.src = dist.bg;
+      els.sceneBg.style.opacity = "1";
+    }, 120);
+
+    // Night lights
+    els.nightLights.innerHTML = "";
+    (dist.lights || []).forEach((pt) => {
+      const glow = document.createElement("div");
+      glow.className = "light-glow";
+      glow.style.left = `${pt.x}%`;
+      glow.style.top = `${pt.y}%`;
+      els.nightLights.appendChild(glow);
+    });
+
+    // Hotspots
+    els.hotspotsLayer.innerHTML = "";
+    dist.hotspots.forEach((hs) => {
+      const btn = document.createElement("button");
+      btn.className = "hotspot" + (hs.kind ? ` hotspot-${hs.kind}` : "");
+      btn.style.left = `${hs.x}%`;
+      btn.style.top = `${hs.y}%`;
+      btn.textContent = hs.label;
+      btn.addEventListener("click", () => {
+        if (hs.action.type === "goto") {
+          renderDistrict(hs.action.district);
+        } else if (hs.action.type === "scene") {
+          startScene(hs.action.sceneId);
+        }
+      });
+      els.hotspotsLayer.appendChild(btn);
+    });
+
+    // Portrait hides; the box stays as a slim console (rail + footer always visible)
+    els.portraitLayer.classList.add("hidden");
+    els.dialogueBox.classList.add("console-only");
+    els.speakerTag.textContent = dist.name;
+    els.dialogueText.textContent = districtId === "mapa"
+      ? "Escolha um distrito no mapa para viajar até lá."
+      : "Toque num lugar da arte para ir até lá.";
+    els.dialogueText.onclick = null;
+    els.choicesList.innerHTML = "";
+    els.btnContinue.classList.add("hidden");
+    renderHud();
+  }
+
+  function startScene(sceneId) {
+    if (!sceneId) {
+      renderDistrict(state.district);
+      return;
+    }
+    const scene = window.KORBIA_SCENES[sceneId];
+    if (!scene) return;
+    state.currentScene = sceneId;
+
+    if (scene.district) {
+      state.district = scene.district;
+      const dist = window.KORBIA_WORLD.districts[scene.district];
+      if (dist && els.sceneBg.getAttribute("src") !== dist.bg) {
+        els.sceneBg.src = dist.bg;
+      }
+    }
+
+    if (scene.effects) applyEffects(scene.effects);
+
+    els.hotspotsLayer.innerHTML = "";
+    const portraitSrc = scene.portrait && window.KORBIA_WORLD.portraits[scene.portrait];
+    if (portraitSrc) {
+      const pos = scene.pos || "center";
+      els.portraitLayer.className = `pos-${pos} sprite-enter`;
+      els.portraitImg.src = portraitSrc;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          els.portraitLayer.classList.remove("sprite-enter");
+        });
+      });
+    } else {
+      els.portraitLayer.className = "hidden";
+    }
+
+    els.dialogueBox.classList.remove("console-only");
+    const distNow = window.KORBIA_WORLD.districts[state.district];
+    els.speakerTag.textContent = scene.speaker || (distNow ? distNow.name : "Korbia");
+
+    const txt = typeof scene.text === "function" ? scene.text() : scene.text;
+    els.choicesList.innerHTML = "";
+    els.choicesList.style.opacity = "0";
+    els.btnContinue.classList.add("hidden");
+
+    const revealControls = () => {
+      if (scene.choices && scene.choices.length > 0) {
+        els.choicesList.style.opacity = "1";
+      } else {
+        els.btnContinue.classList.remove("hidden");
+      }
+    };
+
+    els.dialogueText.onclick = () => stopTyping(revealControls);
+
+    if (scene.choices && scene.choices.length > 0) {
+      scene.choices.forEach((ch) => {
+        const check = meetsRequires(ch.requires);
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.disabled = !check.ok;
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = ch.label;
+        btn.appendChild(labelSpan);
+
+        const costSpan = document.createElement("span");
+        costSpan.className = "choice-cost";
+        costSpan.textContent = check.ok ? (ch.cost || "") : check.reason;
+        btn.appendChild(costSpan);
+
+        btn.addEventListener("click", () => {
+          if (ch.effects) applyEffects(ch.effects);
+          if (ch.gotoDistrict) {
+            renderDistrict(ch.gotoDistrict);
+            return;
+          }
+          const nextId = typeof ch.next === "function" ? ch.next() : ch.next;
+          startScene(nextId);
+        });
+        els.choicesList.appendChild(btn);
+      });
+    } else {
+      els.btnContinue.onclick = () => {
+        const nextId = typeof scene.next === "function" ? scene.next() : scene.next;
+        startScene(nextId);
+      };
+    }
+
+    typeText(txt, revealControls);
+
+    renderHud();
+  }
+
+  // Livrinho: Mapa, Hipóteses e Inventários moram no caderno.
+  // No mapa, cada distrito é o croqui simplificado que a Resh rabiscou
+  // de memória, com o nome do lugar escrito à mão embaixo.
+  let bookTab = "mapa";
+
+  const SKETCHES = [
+    { id: "centro", name: "Centro", sub: "balão-lámen do Kessel", alt: "Croqui da barraquinha de lámen com balão e passarelas cruzando" },
+    { id: "leste", name: "Leste", sub: "oficinas do Torno", alt: "Croqui de cascos de oficina com chaminés, guindaste e balões" },
+    { id: "oeste", name: "Oeste", sub: "ancoradouro", alt: "Croqui de balões ancorados, rede de carga e torre da biblioteca" },
+    { id: "norte", name: "Norte", sub: "setor alto", alt: "Croqui do posto de vigia, casco lacrado e os três grandes ao longe" },
+    { id: "sul", name: "Sul", sub: "casinhas", alt: "Croqui de casinhas num casco, cogumelos dourados e cilindro" },
+    { id: "deposito", name: "Depósito", sub: "largo da sucata", alt: "Croqui de pilha de sucata com engrenagens e gancho de guindaste" },
+    { id: "estrelas", name: "Passarela", sub: "das estrelas", alt: "Croqui da passarela sob a lua, nuvens embaixo" },
+    { id: "mapa", name: "Korbia inteira", sub: "mapa grande", alt: "Croqui da cidade inteira, cascos ligados por pontes e balões" }
+  ];
+
+
+  // Inventários em rabisco: ela desenha o que tem. Favor ganho vira
+  // risquinho no tally, favor gasto apaga o risquinho. As coisas
+  // estranhas do mistério moram nas páginas seguintes da bolsa, e o
+  // caderno ganha dupla de páginas nova quando elas passam de seis.
+  let invSpread = 0;
+
+  const ITEM_META = {
+    pasta_doce: { sketch: "pasta", note: "doce. emergência." },
+    tigela_cog: { sketch: "tigela", note: "pro Cog. não deixar esfriar!" },
+    peca_fina: { sketch: "engrenagem", note: "da rede dos coletores" },
+    cristal_gasto: { sketch: "cristal_opaco", kind: "estranho", note: "quase opaco. comparar com os outros." },
+    cristal_bom: { sketch: "cristal_bom", kind: "estranho", note: "madrepérola inteira ainda" },
+    frag_implante: { sketch: "frag", kind: "estranho", name: "Fragmento de Implante", note: "sem marca de ferramenta. desgaste puro." },
+    pergaminho_trapo: { sketch: "pergaminho", kind: "estranho", note: "três grandes e um feixe, desenhados torto" },
+    lasca_asa: { sketch: "lasca", kind: "estranho", note: "madrepérola. brilha até na sombra." }
+  };
+  const itemMeta = (item) => ITEM_META[item.id] || { sketch: "generico", note: "" };
+  const invSpreads = () => {
+    const estranhos = state.bag.filter((item) => itemMeta(item).kind === "estranho").length;
+    return 1 + Math.max(1, Math.ceil(estranhos / 6));
+  };
+
+  // Croqui de nanquim de cada coisa, traço solto igual ao do mapa,
+  // mas com mão de quem trabalha com mecanismo fino: linha de centro
+  // traço-ponto, cota com número rabiscado, hachura onde pega.
+  function sketchSVG(kind) {
+    const open = '<svg class="sketch-svg" viewBox="0 0 120 90" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    const wash = (d, fill) => `<path d="${d}" fill="${fill}" stroke="none"/>`;
+    const center = (d) => `<path d="${d}" stroke-width="1" stroke-dasharray="9 3 2 3" opacity="0.45"/>`;
+    const thin = (d) => `<path d="${d}" stroke-width="1.1" opacity="0.6"/>`;
+    const note = (x, y, s, size) => `<text x="${x}" y="${y}" font-family="Caveat, cursive" font-size="${size || 12}" font-weight="700" fill="#5c4938" stroke="none">${s}</text>`;
+    let body = "";
+    if (kind === "saquinho") {
+      body = wash("M46 27 C37 36 30 46 32 59 C34 75 47 83 61 83 C77 83 89 73 88 56 C87 44 79 35 72 27 Z", "rgba(176,125,60,0.28)")
+        + '<path d="M54 25 C49 15 40 10 32 14 C27 17 29 23 36 24 C42 25 49 24 54 25 M66 25 C71 14 81 9 89 13 C94 16 92 22 85 23 C78 24 71 24 66 25"/>'
+        + '<path d="M46 27 C38 36 31 46 33 59 C35 74 47 82 60 82 C75 82 87 72 87 56 C86 44 79 35 72 27"/>'
+        + '<path d="M44 26 C52 31 68 31 76 26 M44 32 C53 36 67 36 76 32" stroke-width="2"/>'
+        + '<path d="M48 34 C45 44 44 54 46 66 M72 34 C75 44 76 54 74 66" stroke-width="1.7"/>'
+        + '<path d="M76 30 C84 34 88 40 89 47 M44 30 C37 35 34 41 33 48" stroke-width="1.8"/>'
+        + '<circle cx="90" cy="50" r="2.6"/><circle cx="32" cy="51" r="2.6"/>'
+        + '<path d="M49 54 l20-2 2 17-20 2 Z" stroke-width="2"/>'
+        + '<path d="M52 57 l15-1.5 1.4 11-15 1.5 Z" stroke-width="1.4" stroke-dasharray="3.5 2.5"/>'
+        + '<circle cx="60" cy="62.5" r="4.6" stroke-width="1.8"/><circle cx="60" cy="62.5" r="1.6" stroke-width="1.5"/>'
+        + '<path d="M60 55.5 v3 M60 66.5 v3 M52.5 62.5 h3 M64.5 62.5 h3 M54.7 57.2 l2.1 2.1 M63.2 65.7 l2.1 2.1 M65.3 57.2 l-2.1 2.1 M56.8 65.7 l-2.1 2.1" stroke-width="1.6"/>'
+        + '<path d="M38 72 c4 4 9 6 15 7 M70 79 c5-1 9-4 12-8" stroke-width="1.6"/>';
+    } else if (kind === "pasta") {
+      // Cilindro alto de vidro, igual fusível daqueles antigos:
+      // tubo reto, tampinha de metal estriada em cada ponta e a
+      // pasta doce âmbar dentro, com graduação do lado e cota da
+      // altura. Ela mede até o doce.
+      body = center("M60 3 V87")
+        + thin("M38 8 V82 M34 12 l4-4 4 4 M34 78 l4 4 4-4")
+        + '<text x="29" y="50" font-family="Caveat, cursive" font-size="12" font-weight="700" fill="#5c4938" stroke="none" transform="rotate(-90 29 50)" text-anchor="middle">6 cm</text>'
+        + wash("M51.5 40 C56 36 60 42 64 39 C66 38 67.5 38.5 68.5 40 L68.5 69 C63 71.5 56 71.5 51.5 69 Z", "rgba(224,150,55,0.5)")
+        + '<path d="M49 19 V71 M71 19 V71"/>'
+        + '<path d="M49 19 C54 22 66 22 71 19 M49 71 C54 74 66 74 71 71" stroke-width="1.8"/>'
+        + '<path d="M51.5 40 C56 36 60 42 64 39 C66 38 67.5 38.5 68.5 40" stroke-width="2.1"/>'
+        + '<path d="M53 54 c4-3 8 2 13-1 M54 63 c3.5-2.5 7 1.5 11-1" stroke-width="1.8"/>'
+        + '<circle cx="57" cy="47" r="1.6" stroke-width="1.3"/><circle cx="64" cy="58" r="1.3" stroke-width="1.3"/><circle cx="59" cy="67" r="1.1" stroke-width="1.2"/>'
+        + '<path d="M53.5 25 V64" stroke-width="1.6" opacity="0.55"/>'
+        + '<path d="M46 7 h28 a2.5 2.5 0 0 1 2.5 2.5 V17 a2.5 2.5 0 0 1-2.5 2.5 H46 A2.5 2.5 0 0 1 43.5 17 V9.5 A2.5 2.5 0 0 1 46 7 Z" fill="rgba(176,125,60,0.35)"/>'
+        + '<path d="M46 70.5 h28 a2.5 2.5 0 0 1 2.5 2.5 v7.5 a2.5 2.5 0 0 1-2.5 2.5 H46 a2.5 2.5 0 0 1-2.5-2.5 V73 a2.5 2.5 0 0 1 2.5-2.5 Z" fill="rgba(176,125,60,0.35)"/>'
+        + '<path d="M49 9.5 v7.5 M54.5 9.5 v7.5 M60 9.5 v7.5 M65.5 9.5 v7.5 M71 9.5 v7.5 M49 73 v7.5 M54.5 73 v7.5 M60 73 v7.5 M65.5 73 v7.5 M71 73 v7.5" stroke-width="1.5"/>'
+        + thin("M78 30 h6 M78 42 h6 M78 54 h6 M78 66 h6")
+        + note(87, 34, "4", 11) + note(87, 46, "3", 11) + note(87, 58, "2", 11) + note(87, 70, "1", 11);
+    } else if (kind === "tigela") {
+      // Tigelinha do Kessel em esboço técnico: borda em elipse,
+      // pé anelar, macarrão levantado no hashi, ovo e redemoinho
+      // no caldo, cota do diâmetro e a temperatura anotada.
+      body = center("M60 5 V82")
+        + thin("M20 52 V86 M100 52 V86")
+        + wash("M20 42 C35 50 85 50 100 42 C96 64 82 76 68 78 L52 78 C38 76 24 64 20 42 Z", "rgba(87,181,201,0.20)")
+        + '<path d="M36 29 c-6-6 5-8 0-15 M50 30 c-5-5 4-7 0-13" stroke-width="2.1"/>'
+        + thin("M40 18 L27 11") + note(6, 14, "90°", 13)
+        + '<path d="M75 37 L103 9 M84 39 L109 15"/>'
+        + '<path d="M73 37 c-3 6 3 8 0 14 M79 38 c-3 6 3 8 0 13 M85 39 c-3 5 3 7 1 12" stroke-width="2"/>'
+        + '<path d="M20 42 C35 34 85 34 100 42"/>'
+        + '<path d="M27 44 c5-4 9 2 14-1 M56 47 c5-3 9 2 13-1" stroke-width="1.9"/>'
+        + '<ellipse cx="41" cy="44" rx="9" ry="4.6" stroke-width="2"/><circle cx="41" cy="44" r="2.4" stroke-width="1.8"/>'
+        + '<circle cx="64" cy="45" r="4.6" stroke-width="2"/><path d="M64 42.5 a2.5 2.5 0 1 1-2.5 2.5" stroke-width="1.6"/>'
+        + '<path d="M20 42 C35 50 85 50 100 42 C96 64 82 76 68 78 H52 C38 76 24 64 20 42 Z"/>'
+        + '<path d="M27 57 C45 65 75 65 93 57" stroke-width="1.7"/>'
+        + '<circle cx="60" cy="68" r="3.6" stroke-width="1.7"/><circle cx="60" cy="68" r="1.2" stroke-width="1.4"/>'
+        + '<path d="M60 62.5 v2.4 M60 71 v2.4 M54.5 68 h2.4 M63 68 h2.4" stroke-width="1.5"/>'
+        + '<path d="M48 78 h24 l2 5 H46 Z"/>'
+        + thin("M20 87 H100 M20 84 l5 3-5 3 M100 84 l-5 3 5 3")
+        + note(77, 86, "Ø18", 11);
+    } else if (kind === "engrenagem") {
+      // Engrenagem de verdade: dente trapezoidal, furo com chaveta,
+      // furos de alívio, linhas de centro e cota do diâmetro.
+      let outline = "";
+      const teethN = 10, cx = 60, cy = 41, rRoot = 19, rTip = 27;
+      for (let i = 0; i < teethN; i++) {
+        const a = (i / teethN) * Math.PI * 2 + 0.31;
+        const step = (Math.PI * 2) / teethN;
+        const pt = (ang, r) => `${(cx + Math.cos(ang) * r).toFixed(1)} ${(cy + Math.sin(ang) * r).toFixed(1)}`;
+        outline += (i === 0 ? "M" : "L") + pt(a, rRoot)
+          + "L" + pt(a + step * 0.18, rTip)
+          + "L" + pt(a + step * 0.42, rTip)
+          + "L" + pt(a + step * 0.6, rRoot)
+          + "A" + rRoot + " " + rRoot + " 0 0 1 " + pt(a + step, rRoot);
+      }
+      body = center("M60 4 V78 M22 41 H98")
+        + wash(outline + "Z", "rgba(176,125,60,0.22)")
+        + `<path d="${outline}Z"/>`
+        + '<circle cx="60" cy="41" r="13.5" stroke-width="1.7"/>'
+        + '<circle cx="50.8" cy="31.8" r="3.2" stroke-width="1.8"/><circle cx="69.2" cy="31.8" r="3.2" stroke-width="1.8"/>'
+        + '<circle cx="50.8" cy="50.2" r="3.2" stroke-width="1.8"/><circle cx="69.2" cy="50.2" r="3.2" stroke-width="1.8"/>'
+        + '<circle cx="60" cy="41" r="7.5"/>'
+        + '<path d="M57 34.5 v-4 h6 v4" stroke-width="2"/>'
+        + thin("M33 72 V85 M87 72 V85 M33 82 H87 M33 79 l5 3-5 3 M87 79 l-5 3 5 3")
+        + note(51, 79, "Ø54", 11);
+    } else if (kind === "cristal_opaco" || kind === "cristal_bom") {
+      const bom = kind === "cristal_bom";
+      body = wash("M60 9 L79 35 L70 79 L48 79 L40 36 Z", bom ? "rgba(87,181,201,0.30)" : "rgba(92,73,56,0.20)")
+        + '<path d="M60 9 L79 35 L70 79 L48 79 L40 36 Z M60 9 L58 79 M40 36 H79 M58 47 L70 79"/>'
+        + (bom
+          ? '<path d="M27 18 v13 M20 24 h14 M94 30 v11 M88 35 h12 M88 62 v9 M83 66 h10"/>'
+          : '<path d="M48 52 l9 5 M50 63 l8 4 M63 58 l7 4" stroke-width="2"/>');
+    } else if (kind === "frag") {
+      body = wash("M27 68 C33 34 62 19 95 29 L89 47 C64 38 46 49 42 71 Z", "rgba(139,90,43,0.25)")
+        + '<path d="M27 68 C33 34 62 19 95 29 L89 47 C64 38 46 49 42 71 Z"/>'
+        + '<circle cx="48" cy="52" r="3.4"/><circle cx="68" cy="38" r="3.4"/><circle cx="84" cy="38" r="3"/>'
+        + '<path d="M56 60 l7-9-4-6" stroke-width="2"/>';
+    } else if (kind === "pergaminho") {
+      body = wash("M34 18 C51 14 74 16 89 20 L87 71 C70 67 48 68 33 73 Z", "rgba(226,210,181,0.55)")
+        + '<path d="M34 18 C51 14 74 16 89 20 L87 71 C70 67 48 68 33 73 Z"/>'
+        + '<path d="M34 18 c-7 1-8 12-1 14 M89 20 c7 1 7 11-1 13"/>'
+        + '<path d="M46 58 V38 l6-6 6 6 v20 M66 58 V34 l5-5 5 5 v24" stroke-width="2.2"/>'
+        + '<path d="M42 62 C56 50 70 40 84 28" stroke-width="2" stroke-dasharray="5 4"/>';
+    } else if (kind === "lasca") {
+      body = wash("M29 75 C43 40 72 19 99 13 C93 45 70 69 37 79 Z", "rgba(87,181,201,0.28)")
+        + '<path d="M29 75 C43 40 72 19 99 13 C93 45 70 69 37 79 Z"/>'
+        + '<path d="M33 75 C55 52 78 31 97 15"/>'
+        + '<path d="M48 60 l-9 2 M60 48 l-10 1 M72 37 l-10 0 M55 55 l3 9 M68 43 l4 9" stroke-width="2"/>'
+        + '<path d="M24 24 v10 M19 29 h10"/>';
+    } else {
+      body = '<path d="M38 34 C30 48 34 72 52 79 C72 86 90 70 86 50 C83 35 68 26 54 29 C46 31 41 31 38 34 Z"/>'
+        + '<path d="M54 44 c0-7 13-7 13 1 c0 6-7 6-7 12 M60 66 h.1"/>';
+    }
+    return open + body + "</svg>";
+  }
+
+  // Tally dos Favores: risquinho por favor, grupo de cinco com o
+  // risco atravessado. Gastou, o risquinho some da página.
+  function tallyHTML(n) {
+    if (n <= 0) return '<span class="tally-empty">nenhum…</span>';
+    const tilts = [-3, 2, -1, 3, -2, 1, -3, 2];
+    let groups = "";
+    for (let start = 0; start < n; start += 5) {
+      const inGroup = Math.min(5, n - start);
+      let strokes = "";
+      for (let i = 0; i < Math.min(4, inGroup); i++) {
+        const h = 27 + ((start + i) * 7) % 6;
+        strokes += `<i style="left:${2 + i * 9}px;height:${h}px;transform:rotate(${tilts[(start + i) % tilts.length]}deg)"></i>`;
+      }
+      if (inGroup === 5) strokes += '<i class="diag"></i>';
+      groups += `<span class="tally-group">${strokes}</span>`;
+    }
+    return groups;
+  }
+
+  // Ferramentas desenhadas: chave combinada, alicate e as lentes.
+  // Esboço técnico de quem trabalha com mecanismo fino, mas cada
+  // uma reconhecível de relance: boca aberta e anel fechado na
+  // chave, bico cruzando no pivô do alicate, lentes em leque no
+  // mesmo parafuso. Linha de centro traço-ponto, medida anotada,
+  // hachura onde a mão pega. Quanto mais gastas, mais entortam e
+  // menos risquinhos sobram.
+  function toolsHTML() {
+    const wear = (100 - state.tools) / 100;
+    const bend = (deg, cx, cy) => `transform="rotate(${(deg * wear).toFixed(1)} ${cx} ${cy})"`;
+    const nicks = state.tools < 70
+      ? '<path d="M60 18 l-7 3 M112 78 l8 3" stroke-width="1.8"/>' : "";
+    const crack = state.tools < 40
+      ? '<path d="M178 21 l6 9-7 4 8 7" stroke-width="1.8"/>' : "";
+    const note = state.tools >= 80 ? "afiadas, tinindo"
+      : state.tools >= 50 ? "começando a cegar…"
+      : state.tools >= 25 ? "cegas. coitadas."
+      : "quase inúteis!";
+    const full = Math.floor(state.tools / 10);
+    const half = state.tools % 10 >= 5;
+    let ticks = "";
+    for (let i = 0; i < full; i++) {
+      ticks += `<i style="transform:rotate(${[-3, 2, -1, 3][i % 4]}deg)"></i>`;
+    }
+    if (half) ticks += '<i class="half"></i>';
+    return `
+      <div class="tools-sketch" role="img" aria-label="Ferramentas em ${state.tools}%">
+        <svg viewBox="0 0 260 112" fill="none" stroke="#2b2118" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <g ${bend(11, 50, 55)}>
+            <!-- chave combinada: boca aberta em cima, com faces
+                 planas e garganta sextavada, anel fechado embaixo -->
+            <g transform="rotate(-7 50 55)">
+              <path d="M50 2 V106" stroke-width="1" stroke-dasharray="10 3 2 3" opacity="0.45"/>
+              <path d="M43 10 L43 24 L46.5 31.5 H53.5 L57 24 L57 10 A20 20 0 0 1 61.5 45.4 C59 51 57 54 56.5 59 L56.5 76.7 A13 13 0 1 1 43.5 76.7 L43.5 59 C43 54 41 51 38.5 45.4 A20 20 0 0 1 43 10 Z"/>
+              <circle cx="50" cy="88" r="7.4" stroke-width="1.7"/>
+              <path d="M56 88 L53 93.2 L47 93.2 L44 88 L47 82.8 L53 82.8 Z" stroke-width="1.8"/>
+              <path d="M46 63 l8-2.5 M46 69.5 l8-2.5 M46 76 l8-2.5" stroke-width="1.4" opacity="0.75"/>
+              <path d="M44.5 15 v7 M55.5 15 v7" stroke-width="1.4" opacity="0.7"/>
+            </g>
+            <path d="M26 18 L38 15" stroke-width="1.1" opacity="0.65"/>
+            <text x="7" y="23" font-family="Caveat, cursive" font-size="15" font-weight="700" fill="#5c4938" stroke="none">14</text>
+          </g>
+          <g ${bend(-13, 129, 55)}>
+            <!-- alicate de bico fino: cada metade cruza no pivô,
+                 bico serrilhado por dentro, mola entre os cabos -->
+            <path d="M129 2 V106" stroke-width="1" stroke-dasharray="10 3 2 3" opacity="0.4"/>
+            <path d="M116 10 L122 8 L128 40 C136 56 144 72 149 90 C150 96 142 98 140 92 C136 76 130 62 122 50 C117 38 115 24 116 10 Z" fill="#f4eedc" fill-opacity="0.9"/>
+            <path d="M142 10 L136 8 L130 40 C122 56 114 72 109 90 C108 96 116 98 118 92 C122 76 128 62 136 50 C141 38 143 24 142 10 Z" fill="#f4eedc" fill-opacity="0.9"/>
+            <path d="M123 16 l-3.5.6 M124.2 22 l-3.5.6 M125.4 28 l-3.5.6 M126.6 34 l-3.5.6 M135 16 l3.5.6 M133.8 22 l3.5.6 M132.6 28 l3.5.6 M131.4 34 l3.5.6" stroke-width="1.4"/>
+            <path d="M118 70 C124 62 134 62 140 70 M119 75 C125 68 133 68 139 75" stroke-width="1.7"/>
+            <path d="M112 82 l7-3 M114 88 l7-3 M116 94 l6-2.5 M146 82 l-7-3 M144 88 l-7-3 M142 94 l-6-2.5" stroke-width="1.4" opacity="0.75"/>
+            <circle cx="129" cy="48" r="9" stroke-width="1" stroke-dasharray="4 3" opacity="0.5"/>
+            <circle cx="129" cy="48" r="5.4" fill="#f4eedc"/>
+            <path d="M125.4 48 h7.2 M129 44.4 v7.2" stroke-width="1.6"/>
+          </g>
+          <g ${bend(7, 210, 50)}>
+            <!-- três lentes em leque, cada aro inteiro à vista,
+                 articuladas no mesmo parafuso, ampliação anotada -->
+            <path d="M198 46 L207 78 M190 50 L213 79 M222 39 L215 78 M231 35 L219 77 M234 61 L217 80 M243 63 L221 82" stroke-width="2"/>
+            <circle cx="186" cy="33" r="18" fill="#f4eedc" fill-opacity="0.9"/>
+            <circle cx="186" cy="33" r="14.6" stroke-width="1.6"/>
+            <circle cx="221" cy="25" r="14" fill="#f4eedc" fill-opacity="0.9"/>
+            <circle cx="221" cy="25" r="11" stroke-width="1.6"/>
+            <circle cx="241" cy="53" r="10.5" fill="#f4eedc" fill-opacity="0.9"/>
+            <circle cx="241" cy="53" r="7.8" stroke-width="1.5"/>
+            <path d="M177 24 a12 12 0 0 1 8-6 M214 18 a9 9 0 0 1 6-4 M235 47 a7 7 0 0 1 5-3" stroke-width="1.8"/>
+            <path d="M186 27 v12 M180 33 h12 M221 20 v10 M216 25 h10 M241 49 v8 M237 53 h8" stroke-width="0.9" stroke-dasharray="4 2.5" opacity="0.5"/>
+            <circle cx="214" cy="82" r="5" fill="#f4eedc"/>
+            <path d="M210.6 82 h6.8 M214 78.6 v6.8" stroke-width="1.5"/>
+            <path d="M211 87 C207 94 200 98 193 99" stroke-width="1.7"/>
+            <circle cx="190" cy="99" r="2.6" stroke-width="1.6"/>
+            <text x="164" y="65" font-family="Caveat, cursive" font-size="15" font-weight="700" fill="#5c4938" stroke="none">×3</text>
+            <text x="238" y="19" font-family="Caveat, cursive" font-size="15" font-weight="700" fill="#5c4938" stroke="none">×5</text>
+            <text x="243" y="79" font-family="Caveat, cursive" font-size="15" font-weight="700" fill="#5c4938" stroke="none">×8</text>
+          </g>
+          <!-- sombra hachurada embaixo de cada uma -->
+          <path d="M28 104 l7-4 M42 105 l7-4 M56 105 l7-4 M104 105 l7-4 M118 106 l7-4 M132 106 l7-4 M146 105 l7-4 M184 104 l7-4 M198 105 l7-4 M212 104 l7-4" stroke-width="1.3" opacity="0.5"/>
+          ${nicks}${crack}
+        </svg>
+      </div>
+      <div class="tools-ticks" aria-hidden="true">${ticks}</div>
+      <p class="tools-note">${note}<small><u>Rebit conserta por 1 favor</u></small></p>`;
+  }
+
+  function scribbleItem(item, idx, big) {
+    const meta = itemMeta(item);
+    const tilts = [-1.1, 0.8, -0.6, 1.2];
+    return `
+      <div class="scribble-item${big ? " big" : ""}" style="--tilt:${tilts[idx % tilts.length]}deg">
+        ${sketchSVG(meta.sketch)}
+        <div>
+          <div class="scribble-name">${meta.name || item.name}<span class="scribble-qty">×${item.qty}</span></div>
+          ${meta.note ? `<div class="scribble-note">${meta.note}</div>` : ""}
+        </div>
+      </div>`;
+  }
+
+  function renderBook() {
+    els.bookContent.classList.toggle("inv-mode", bookTab === "inventarios");
+    document.querySelectorAll(".book-tab").forEach((tab) => {
+      tab.classList.toggle("active", tab.dataset.tab === bookTab);
+    });
+    if (bookTab === "mapa") {
+      const card = (sk) => `
+        <button class="sketch-card" data-district="${sk.id}" title="Ir para ${sk.name}">
+          ${sk.id === state.district ? '<span class="sketch-here">tô aqui!</span>' : ""}
+          <img src="assets/sketches/${sk.id}.svg" alt="${sk.alt}" />
+          <span class="sketch-name">${sk.name}</span>
+          <span class="sketch-sub">${sk.sub}</span>
+        </button>
+      `;
+      const byId = Object.fromEntries(SKETCHES.map((sk) => [sk.id, sk]));
+      const page = (ids) => `<div class="sketch-grid">${ids.map((id) => card(byId[id])).join("")}</div>`;
+      els.bookContent.innerHTML = `
+        <section class="book-page">
+          <div class="book-head">
+            <h3>Mapa de Korbia</h3>
+          </div>
+          ${page(["centro", "leste", "sul", "deposito"])}
+        </section>
+        <section class="book-page">
+          <div class="book-head" aria-hidden="true"></div>
+          ${page(["oeste", "norte", "estrelas", "mapa"])}
+        </section>`;
+      els.bookContent.querySelectorAll(".sketch-card").forEach((cardEl) => {
+        cardEl.addEventListener("click", () => {
+          closeBook();
+          renderDistrict(cardEl.dataset.district);
+        });
+      });
+    } else if (bookTab === "hipoteses") {
+      if (state.hypotheses.length === 0) {
+        els.bookContent.innerHTML = `
+          <section class="book-page">
+            <div class="book-head"><h3>Hipóteses</h3></div>
+            <p class="book-note">nada ainda. segue a rotina que uma hora algo chama atenção.</p>
+          </section>
+          <section class="book-page"><div class="book-head" aria-hidden="true"></div></section>`;
+      } else {
+        const labels = { supposition: "1. Suposição", tested: "2. Testada", confirmed: "3. Confirmada", discarded: "Descartada" };
+        const hypCard = (h) => `
+          <div class="hyp-card hyp-${h.stage}">
+            <div class="hyp-stage">${labels[h.stage] || h.stage}</div>
+            <strong>${h.title}</strong>
+            <p>${h.note}</p>
+          </div>
+        `;
+        // Quebra de página: a primeira metade na esquerda, o resto na direita.
+        const cut = Math.ceil(state.hypotheses.length / 2);
+        els.bookContent.innerHTML = `
+          <section class="book-page">
+            <div class="book-head"><h3>Hipóteses</h3></div>
+            ${state.hypotheses.slice(0, cut).map(hypCard).join("")}
+          </section>
+          <section class="book-page">
+            <div class="book-head" aria-hidden="true"></div>
+            ${state.hypotheses.slice(cut).map(hypCard).join("")}
+          </section>`;
+      }
+    } else {
+      const bolsa = state.bag.filter((item) => itemMeta(item).kind !== "estranho");
+      const estranhos = state.bag.filter((item) => itemMeta(item).kind === "estranho");
+      const spreads = invSpreads();
+      invSpread = Math.max(0, Math.min(spreads - 1, invSpread));
+      const flip = `
+        <div class="inv-flip">
+          <button class="inv-prev${invSpread === 0 ? " ghost" : ""}" title="Página anterior">← volta</button>
+          <span class="inv-pagenum">${invSpread + 1} de ${spreads}</span>
+          <button class="inv-next${invSpread >= spreads - 1 ? " ghost" : ""}" title="Próxima página">vira →</button>
+        </div>`;
+      if (invSpread === 0) {
+        els.bookContent.innerHTML = `
+          <section class="book-page">
+            <div class="book-head"><h3>Inventários</h3></div>
+            <div class="inv-favors">
+              ${sketchSVG("saquinho")}
+              <div class="tally" role="img" aria-label="${state.favors} favores no saquinho">${tallyHTML(state.favors)}</div>
+            </div>
+            <div class="inv-title">Ferramentas</div>
+            ${toolsHTML()}
+          </section>
+          <section class="book-page">
+            <div class="book-head"><div class="inv-title">Na bolsa</div></div>
+            ${bolsa.length
+              ? `<div class="scribble-list">${bolsa.map((item, i) => scribbleItem(item, i, false)).join("")}</div>`
+              : `<p class="book-note">a bolsa tá vazia.</p>`}
+          </section>
+          ${flip}`;
+      } else {
+        const pageItems = estranhos.slice((invSpread - 1) * 6, invSpread * 6);
+        const left = pageItems.slice(0, 3);
+        const right = pageItems.slice(3, 6);
+        const title = invSpread === 1 ? "Coisas estranhas" : "mais coisas estranhas";
+        els.bookContent.innerHTML = `
+          <section class="book-page">
+            <div class="book-head"><div class="inv-title">${title}</div></div>
+            ${left.length
+              ? `<div class="scribble-list">${left.map((item, i) => scribbleItem(item, i, true)).join("")}</div>`
+              : `<div class="inv-blank">?</div><p class="book-note">nada ainda.</p>`}
+          </section>
+          <section class="book-page">
+            <div class="book-head" aria-hidden="true"></div>
+            ${right.length
+              ? `<div class="scribble-list">${right.map((item, i) => scribbleItem(item, i + 1, true)).join("")}</div>`
+              : ""}
+          </section>
+          ${flip}`;
+      }
+      const prev = els.bookContent.querySelector(".inv-prev");
+      const next = els.bookContent.querySelector(".inv-next");
+      if (prev) prev.addEventListener("click", () => { invSpread -= 1; renderBook(); });
+      if (next) next.addEventListener("click", () => { invSpread += 1; renderBook(); });
+    }
+  }
+
+  function openBook(tab) {
+    if (tab) bookTab = tab;
+    if (bookTab === "inventarios") invSpread = 0;
+    seenHypotheses = state.hypotheses.length;
+    els.btnBook.classList.remove("has-new");
+    renderBook();
+    els.bookOverlay.classList.remove("hidden");
+  }
+
+  function closeBook() {
+    els.bookOverlay.classList.add("hidden");
+  }
+
+  els.btnBook.addEventListener("click", () => {
+    openBook(state.hypotheses.length > seenHypotheses ? "hipoteses" : bookTab);
+  });
+  els.btnPouch.addEventListener("click", () => openBook("inventarios"));
+  document.querySelectorAll(".book-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      bookTab = tab.dataset.tab;
+      renderBook();
+    });
+  });
+  document.getElementById("book-close").addEventListener("click", closeBook);
+  els.bookOverlay.addEventListener("click", (e) => {
+    if (e.target === els.bookOverlay) closeBook();
+  });
+
+  // Menu do ESC: salvar, carregar, reiniciar
+  function openEsc() {
+    els.escMsg.textContent = "";
+    els.escOverlay.classList.remove("hidden");
+  }
+  function closeEsc() {
+    els.escOverlay.classList.add("hidden");
+  }
+  document.getElementById("btn-menu").addEventListener("click", openEsc);
+  document.getElementById("esc-resume").addEventListener("click", closeEsc);
+  els.escOverlay.addEventListener("click", (e) => {
+    if (e.target === els.escOverlay) closeEsc();
+  });
+  document.getElementById("do-save").addEventListener("click", () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    els.escMsg.textContent = "Progresso salvo!";
+  });
+  document.getElementById("do-load").addEventListener("click", () => {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      els.escMsg.textContent = "Nenhum save encontrado.";
+      return;
+    }
+    Object.assign(state, JSON.parse(raw));
+    seenHypotheses = state.hypotheses.length;
+    closeEsc();
+    if (state.currentScene) startScene(state.currentScene);
+    else renderDistrict(state.district);
+  });
+  document.getElementById("do-reset").addEventListener("click", () => {
+    Object.assign(state, defaultState());
+    seenHypotheses = 0;
+    closeEsc();
+    startScene("intro_1");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (bookTab === "inventarios" && !els.bookOverlay.classList.contains("hidden")) {
+      if (e.key === "ArrowRight" && invSpread < invSpreads() - 1) { invSpread += 1; renderBook(); return; }
+      if (e.key === "ArrowLeft" && invSpread > 0) { invSpread -= 1; renderBook(); return; }
+    }
+    if (e.key !== "Escape") return;
+    if (!els.escOverlay.classList.contains("hidden")) closeEsc();
+    else if (!els.bookOverlay.classList.contains("hidden")) closeBook();
+    else openEsc();
+  });
+
+  window.VN = { state, hasBag, renderDistrict, startScene };
+  initParticles();
+  startScene("intro_1");
+})();

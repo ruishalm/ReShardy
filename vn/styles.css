@@ -1,0 +1,653 @@
+:root {
+  --paper: #f4ebd9;
+  --paper-dark: #e2d2b5;
+  --ink: #2b2118;
+  --ink-soft: #5c4938;
+  --brass: #b07d3c;
+  --brass-bright: #e0ad63;
+  --cyan: #57b5c9;
+  --shadow: rgba(20, 13, 8, 0.6);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #140f0b; color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  height: 100vh; height: 100dvh; overflow: hidden; user-select: none;
+}
+#app { position: relative; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; }
+.hidden { display: none !important; }
+
+/* Discreet system menu button, for screens without ESC */
+#btn-menu {
+  position: fixed; top: 12px; right: 12px; z-index: 30;
+  display: flex; align-items: center; gap: 7px;
+  background: rgba(43, 33, 24, 0.88); color: var(--paper);
+  border: 2px solid var(--brass); border-radius: 20px;
+  padding: 6px 13px; font-family: inherit; font-size: 12px; font-weight: bold;
+  cursor: pointer; box-shadow: 0 4px 12px var(--shadow);
+}
+#btn-menu:hover { background: var(--brass); color: #1a120b; }
+#btn-menu svg { width: 14px; height: 14px; }
+
+/* Stage */
+#stage { position: relative; height: 100%; width: 100%; overflow: hidden; background: #140f0b; }
+#scene-layer { position: absolute; inset: 0; }
+#scene-bg {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: filter 0.6s ease, opacity 0.35s ease;
+  animation: bgDrift 26s ease-in-out infinite alternate;
+}
+@keyframes bgDrift {
+  0% { transform: scale(1.02) translate(0, 0); }
+  100% { transform: scale(1.05) translate(-8px, -4px); }
+}
+#volumetric-rays {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(125deg, rgba(255,224,155,0.16) 0%, transparent 45%, rgba(255,210,130,0.10) 70%, transparent 100%);
+  mix-blend-mode: screen; transition: opacity 0.6s ease;
+}
+.period-noite #volumetric-rays {
+  background: linear-gradient(125deg, rgba(120,175,255,0.14) 0%, transparent 50%, rgba(160,200,255,0.08) 80%, transparent 100%);
+}
+#fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#time-overlay { position: absolute; inset: 0; pointer-events: none; transition: background 0.6s ease; }
+.period-manha #scene-bg { filter: sepia(0.18) saturate(1.15) brightness(1.03); }
+.period-manha #time-overlay { background: radial-gradient(circle at 80% 20%, rgba(255,196,92,0.25), rgba(255,145,77,0.08) 60%, transparent); }
+.period-noite #scene-bg { filter: brightness(0.66) contrast(1.08) saturate(0.82) hue-rotate(-10deg); }
+.period-noite #time-overlay { background: linear-gradient(180deg, rgba(16,28,58,0.45), rgba(10,18,38,0.35)); }
+#night-lights { position: absolute; inset: 0; pointer-events: none; }
+.light-glow {
+  position: absolute; width: 105px; height: 105px; transform: translate(-50%, -50%);
+  border-radius: 50%; opacity: 0; transition: opacity 0.6s ease;
+  background: radial-gradient(circle, rgba(255,200,95,0.55) 0%, rgba(255,160,60,0.18) 45%, transparent 70%);
+}
+.period-noite .light-glow { opacity: 1; }
+#hotspots-layer { position: absolute; inset: 0; }
+.hotspot {
+  position: absolute; transform: translate(-50%, -50%);
+  background: rgba(244,235,217,0.94); color: var(--ink);
+  border: 2px solid var(--brass); padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: bold; cursor: pointer; font-family: inherit;
+  box-shadow: 0 4px 12px var(--shadow); transition: transform 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+.hotspot:hover { transform: translate(-50%, -54%) scale(1.06); background: #fff7e6; border-color: var(--brass-bright); }
+.hotspot-npc { border-color: var(--cyan); }
+.hotspot-sleep { background: #232c45; color: #f4ebd9; border-color: #8fb4ff; }
+
+/* Character sprite, anchored behind the dialogue box */
+#portrait-layer {
+  position: absolute; bottom: 14px; height: 88vh; pointer-events: none; z-index: 9;
+  display: flex; align-items: flex-end;
+  transition: left 0.35s ease, opacity 0.32s ease, transform 0.35s ease;
+}
+#portrait-layer.sprite-enter { opacity: 0; transform: translateX(-50%) translateY(14px); }
+#portrait-layer.pos-center { left: 50%; transform: translateX(-50%); }
+#portrait-layer.pos-left { left: 19%; transform: translateX(-50%); }
+#portrait-layer.pos-right { left: 81%; transform: translateX(-50%); }
+#portrait-img {
+  height: 100%; width: auto; max-width: 50vw; object-fit: contain;
+  transform-origin: bottom center; animation: gentleIdle 5.5s ease-in-out infinite;
+  filter: drop-shadow(0 10px 24px rgba(15,10,5,0.6));
+}
+@keyframes gentleIdle { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.008); } }
+
+/* Dialogue box in layers: parchment text area, painted steampunk frame as a
+   9-slice border-image (corners fixed, straight edges stretch, center fills),
+   instruments on top. The frame atlas corner is 260px; border-width scales it,
+   and the inner margin reclaims the parchment part of the border area. */
+#dialogue-box {
+  position: absolute;
+  bottom: calc(54px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  left: 50%; transform: translateX(calc(-50% - 52px));
+  width: min(980px, calc(100vw - 196px));
+  border: 72px solid transparent;
+  border-image: url("assets/ui/moldura-9slice.webp") 244 / 72px stretch;
+  background: #f1e0ba url("assets/ui/pergaminho.webp") center / cover no-repeat;
+  box-shadow: 0 14px 36px rgba(0,0,0,0.65);
+  padding: 0; z-index: 15; transition: opacity 0.25s ease;
+}
+#dialogue-inner {
+  margin: -46px -42px -42px;
+  display: flex; flex-direction: column;
+  position: relative; z-index: 2;
+}
+
+/* Painted pipe-and-gear corner clusters sitting ON the frame corners and
+   sticking out past the box, whole, never clipped flat by the edge.
+   Offsets are from the padding box (72px frame border included), so
+   -98px puts the cluster 26px outside the border box. */
+.frame-corner {
+  position: absolute; width: 150px; z-index: 1; pointer-events: none;
+  filter: drop-shadow(0 5px 8px rgba(20, 13, 8, 0.5));
+}
+.corner-tl { top: -98px; left: -98px; }
+.corner-tr { top: -98px; right: -98px; transform: scaleX(-1); }
+.corner-bl { bottom: -98px; left: -98px; transform: scaleY(-1); }
+.corner-br { bottom: -98px; right: -98px; transform: scale(-1, -1); }
+
+/* Rail straddling the top edge: gauges, nameplate, nixie Carga Social */
+#console-rail {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: 10px; margin: -58px -6px 0; min-height: 66px;
+}
+.risk-gauges { justify-self: start; }
+
+/* Alerta & Tensão: pointer gauges, always visible. Painted dial with the
+   green/yellow/red slices filling the pie and only the bottom quarter empty;
+   the needle is code, so position reads even without color. */
+.risk-gauges { display: flex; gap: 10px; flex: none; }
+.gauge { position: relative; width: 68px; flex: none; }
+.gauge-dial { position: relative; width: 68px; height: 68px; filter: drop-shadow(0 4px 8px var(--shadow)); }
+.gauge-dial > img { width: 100%; height: 100%; display: block; }
+.gauge-needle {
+  position: absolute; left: calc(50% - 2px); bottom: 50%;
+  width: 4px; height: 40%;
+  background: #2b2118;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 100%;
+  transform: rotate(-105deg);
+  transition: transform 0.85s cubic-bezier(0.25, 1.4, 0.4, 1);
+  z-index: 2;
+}
+.gauge-hub {
+  position: absolute; left: 50%; top: 50%; width: 11px; height: 11px;
+  transform: translate(-50%, -50%); border-radius: 50%; z-index: 3;
+  background: radial-gradient(circle at 35% 30%, #e8c07a, #8b5a2b 75%);
+  border: 1.5px solid #2b2118;
+}
+.gauge-label {
+  position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+  background: linear-gradient(180deg, #3b2c1e, #211810); color: var(--paper);
+  border: 1.5px solid var(--brass); border-radius: 9px;
+  padding: 1px 8px; font-size: 10px; font-weight: bold; white-space: nowrap; z-index: 4;
+}
+.gauge-label b { color: var(--brass-bright); }
+
+#speaker-tag {
+  background: linear-gradient(180deg, #3b2c1e, #211810); color: var(--paper);
+  border: 2px solid var(--brass-bright); padding: 6px 20px;
+  font-weight: bold; font-size: 14px; border-radius: 7px;
+  box-shadow: 0 4px 10px var(--shadow); text-align: center;
+  white-space: nowrap; max-width: 32vw; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Nixie rack: Carga Social in glass tubes, painted gear set turning beside
+   it, and the name written small underneath the tubes. */
+.nixie-rack {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  flex: none; justify-self: end;
+  background: linear-gradient(180deg, #2e2115, #1d140c);
+  border: 2px solid var(--brass); padding: 5px 8px 4px;
+  border-radius: 9px; box-shadow: 0 4px 12px var(--shadow);
+}
+.nixie-row { display: flex; align-items: center; gap: 6px; }
+.nixie-label {
+  font-size: 9px; font-weight: bold; line-height: 1;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass-bright);
+}
+.nixie-tubes { display: flex; gap: 3px; align-items: flex-end; }
+.nixie-tube {
+  width: 11px; height: 20px; border-radius: 6px 6px 2px 2px; position: relative; overflow: hidden;
+  background: linear-gradient(100deg, rgba(255,255,255,0.16), rgba(255,255,255,0.03) 38%, rgba(120,85,50,0.14));
+  border: 1.5px solid #9a7648;
+  transition: box-shadow 0.35s ease, border-color 0.35s ease, background 0.35s ease;
+}
+.nixie-tube::before {
+  content: ""; position: absolute; top: 2px; left: 1px; width: 2px; height: 12px;
+  border-radius: 2px; z-index: 2;
+  background: linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0.05));
+}
+.nixie-tube::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; z-index: 2;
+  background: linear-gradient(180deg, #c99a58, #7d5527); border-top: 1px solid #54381a;
+}
+.nixie-filament {
+  position: absolute; left: 50%; top: 3px; width: 5px; height: 9px;
+  transform: translateX(-50%); border: 1.5px solid rgba(150,118,84,0.75);
+  border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.nixie-tube.on {
+  border-color: #ffd38c;
+  background: radial-gradient(ellipse at 50% 42%, rgba(255,176,66,0.5), rgba(255,122,26,0.22) 58%, rgba(120,60,16,0.18));
+  box-shadow: 0 0 11px rgba(255,150,40,0.85), inset 0 0 8px rgba(255,196,96,0.85);
+}
+.nixie-tube.on .nixie-filament {
+  border-color: #ffc46b;
+  box-shadow: 0 0 6px rgba(255,160,50,0.95), inset 0 0 4px rgba(255,190,90,0.9);
+}
+@keyframes nixieFlicker {
+  0% { filter: brightness(1.7); } 35% { filter: brightness(0.75); }
+  60% { filter: brightness(1.45); } 100% { filter: brightness(1); }
+}
+.nixie-rack.charge-changed .nixie-tubes { animation: nixieFlicker 0.55s ease; }
+
+/* Painted gears, code only turns them */
+.gear-set {
+  position: relative; width: 36px; height: 30px; flex: none;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.gear-set.burst { transform: rotate(140deg); }
+.gear-img { position: absolute; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55)); }
+.gear-big { width: 24px; height: 24px; left: 0; bottom: 0; animation: gearSpin 16s linear infinite; }
+.gear-mid { width: 17px; height: 17px; right: 0; top: 0; animation: gearSpinRev 11s linear infinite; }
+.gear-small { width: 12px; height: 12px; right: 2px; bottom: 0; animation: gearSpin 8s linear infinite; }
+@keyframes gearSpin { to { transform: rotate(360deg); } }
+@keyframes gearSpinRev { to { transform: rotate(-360deg); } }
+
+#dialogue-text {
+  font-size: 17px; line-height: 1.55; color: var(--ink);
+  margin: 12px 4px 10px; min-height: 52px; cursor: pointer;
+}
+#dialogue-box.console-only #dialogue-text {
+  min-height: 0; font-size: 14px; font-style: italic; color: var(--ink-soft); cursor: default;
+}
+#choices-list { display: flex; flex-direction: column; gap: 7px; transition: opacity 0.25s ease; }
+.choice-btn {
+  text-align: left; background: rgba(226,210,181,0.85); color: var(--ink);
+  border: 1.5px solid var(--brass); padding: 9px 14px; border-radius: 5px;
+  font-family: inherit; font-size: 14px; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  transition: background 0.15s, transform 0.1s;
+}
+.choice-btn:hover:not(:disabled) { background: #f1dfb9; border-color: var(--ink); transform: translateX(3px); }
+.choice-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.choice-cost { font-size: 11px; color: var(--ink-soft); font-style: italic; text-align: right; }
+
+/* Footer: day and place on the left, livrinho and Continuar on the right */
+#dialogue-footer {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 9px;
+  border-top: 1.5px solid rgba(139,90,43,0.4);
+}
+.day-meta { display: flex; align-items: center; gap: 7px; font-size: 13px; min-width: 0; }
+.day-meta .clock-icon { display: inline-flex; color: var(--brass); }
+.day-meta .clock-icon svg { width: 18px; height: 18px; }
+.day-meta small { color: var(--ink-soft); font-style: italic; font-size: 12px; }
+.footer-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+/* Livrinho fechado e saquinho dos Favores: painted objects floating beside
+   the dialogue box, each on a plain cream disc with a gear silhouette so it
+   reads as an object on the scene instead of blending into the watercolor. Offsets
+   are from the padding box, so they include the 72px frame border: both
+   land just clear of the frame's right edge, saquinho above, livrinho
+   level with the footer. */
+#btn-book, #btn-pouch {
+  position: absolute; z-index: 16; padding: 0;
+  background: none; border: none; cursor: pointer; color: var(--paper);
+  transition: transform 0.15s ease;
+}
+#btn-book { right: -176px; bottom: -70px; width: 74px; height: 82px; }
+#btn-pouch { right: -178px; bottom: 22px; width: 76px; height: 70px; }
+#btn-book:hover, #btn-pouch:hover { transform: translateY(-3px) rotate(-1.5deg); }
+/* Fundo simples: disco creme com a silhueta de uma engrenagem, parado */
+#btn-book::before, #btn-pouch::before {
+  content: ""; position: absolute; z-index: 0;
+  left: 50%; top: 50%; width: 138%; aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #f4ebd9;
+  box-shadow: 0 6px 16px rgba(20, 13, 8, 0.45);
+}
+#btn-book::after, #btn-pouch::after {
+  content: ""; position: absolute; z-index: 0;
+  left: 50%; top: 50%; width: 122%; aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: url("assets/ui/engrenagem.webp") center / contain no-repeat;
+  filter: brightness(0) sepia(1) saturate(0.6);
+  opacity: 0.16;
+}
+#btn-book img, #btn-pouch img {
+  position: relative; z-index: 1;
+  width: 100%; height: 100%; object-fit: contain; display: block;
+  filter: drop-shadow(0 7px 10px rgba(15, 10, 5, 0.65));
+}
+#btn-book .pill {
+  position: absolute; z-index: 2; top: -4px; right: -4px;
+  padding: 1px 7px; border: 1.5px solid var(--brass);
+}
+/* O número dos Favores por cima do saquinho */
+.pouch-count {
+  position: absolute; z-index: 2; left: 50%; bottom: 3px; transform: translateX(-50%);
+  background: linear-gradient(180deg, #3b2c1e, #211810); color: var(--brass-bright);
+  border: 1.5px solid var(--brass); border-radius: 9px;
+  padding: 0 8px; font-size: 12px; font-weight: bold; line-height: 1.5;
+  box-shadow: 0 3px 7px var(--shadow);
+}
+.pill {
+  background: var(--cyan); color: #122327; font-weight: bold;
+  padding: 0 7px; border-radius: 10px; font-size: 11px;
+}
+#btn-book.has-new .pill { background: #ffb02e; animation: pillPulse 1.6s ease-in-out infinite; }
+@keyframes pillPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.btn-primary {
+  background: var(--ink); color: var(--paper); border: 1.5px solid var(--brass);
+  padding: 9px 18px; border-radius: 5px; cursor: pointer;
+  font-family: inherit; font-size: 14px; font-weight: bold;
+}
+.btn-primary:hover { background: var(--brass); color: #1a120b; }
+
+/* Overlays: livrinho and ESC menu */
+.overlay {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(15,10,6,0.72);
+  display: flex; align-items: center; justify-content: center;
+  padding: 14px;
+}
+#esc-overlay { z-index: 50; }
+.btn-close {
+  position: absolute; top: 10px; right: 12px; z-index: 5;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(43,33,24,0.92); color: var(--paper);
+  border: 2px solid var(--brass); font-size: 15px; cursor: pointer; font-family: inherit;
+}
+.btn-close:hover { background: var(--brass); color: #1a120b; }
+
+/* Livrinho: painted open logbook, its white backdrop cut away so the
+   cover and the gear clasp sit straight on the dark overlay. The name
+   is written on the tab painted in the art itself, Mapa (olive),
+   Hipóteses (teal), Inventários (terracotta), no smooth post-it laid
+   over it: the button is transparent and sits exactly on the painted
+   tab (87.2% to 91.7% of the card wide), above the page content, or
+   the content box swallows the click and the tabs stop switching.
+   Page break: the painted stitching sits at 46.9% of the card, not at
+   its centre, so the content box is padded asymmetrically to centre
+   on the stitching (7.8% left, 14% right) and split into two pages
+   with a gutter over the spine. Nothing crosses from one page to the
+   other; each page scrolls on its own if it overflows. */
+#book-card {
+  position: relative;
+  container-type: inline-size;
+  width: min(940px, 94vw, calc(88dvh * 1.56));
+  aspect-ratio: 1425 / 909;
+  background: url("assets/ui/livrinho-aberto.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 22px 34px rgba(0,0,0,0.8));
+}
+#book-close { z-index: 7; }
+.book-tab {
+  position: absolute; z-index: 6;
+  left: 87.2%; width: 4.5%;
+  writing-mode: vertical-rl;
+  font-family: "Caveat", cursive; font-size: 20px;
+  font-size: min(22px, 4.2cqw, 3.2dvh);
+  font-weight: 700; line-height: 1;
+  color: #2b2118; cursor: pointer;
+  background: none; border: none; padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  display: flex; align-items: center; justify-content: center;
+}
+/* The painted tab is narrow on a phone; the touch area reaches a
+   little past it on both sides without painting anything there. */
+.book-tab::after {
+  content: ""; position: absolute; inset: -8px -14px -8px -10px;
+}
+/* Hover and the open tab lighten the painted texture itself, and the
+   open name gets her red-pencil line along it. */
+.book-tab::before {
+  content: ""; position: absolute; inset: 0;
+  border-radius: 2px 10px 10px 2px;
+  background: rgba(255,246,220,0);
+  transition: background 0.15s ease;
+}
+.book-tab:hover::before { background: rgba(255,246,220,0.16); }
+.book-tab.active::before { background: rgba(255,246,220,0.26); }
+.book-tab.active .tab-label {
+  text-decoration: underline wavy rgba(179,55,42,0.85) 1.5px;
+  text-underline-offset: 3px;
+}
+.book-tab:focus-visible { outline: 2px dashed var(--brass); outline-offset: 3px; }
+.book-tab[data-tab="mapa"] { top: 10.8%; height: 16.8%; }
+.book-tab[data-tab="hipoteses"] { top: 38.3%; height: 17.5%; }
+.book-tab[data-tab="inventarios"] { top: 67.8%; height: 16.6%; }
+/* New hypotheses: the count circled in red pencil at the foot of the
+   tab, only while there is something new to count. */
+.book-tab .pill {
+  position: absolute; bottom: 5px; left: 50%;
+  transform: translateX(-50%) rotate(-4deg);
+  writing-mode: horizontal-tb;
+  font-family: "Caveat", cursive; font-size: 16px; font-weight: 700;
+  color: #a02c1e; background: none;
+  border: 1.5px solid rgba(160,44,30,0.8);
+  border-radius: 50% 46% 52% 48% / 58% 52% 48% 42%;
+  padding: 0 5px; line-height: 1.15;
+}
+/* Padding lives here, not on the card, so the percentages resolve
+   against the card's own width and the gutter stays on the stitching
+   at any viewport size. */
+#book-content {
+  height: 100%; min-height: 0;
+  padding: 5% 14% 5.5% 7.8%;
+  display: grid; grid-template-columns: 1fr 1fr; column-gap: 6.7%;
+}
+.book-page {
+  min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding: 2px 3px 8px;
+  display: flex; flex-direction: column; gap: 10px;
+  scrollbar-width: thin; scrollbar-color: rgba(139,90,43,0.6) transparent;
+}
+/* Same head height on both pages, so the two sides start level even
+   when only the left page carries the title. */
+.book-head {
+  flex: none; height: 66px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+#book-content h3 {
+  font-family: "Caveat", cursive; font-size: 34px; font-weight: 700;
+  line-height: 1; transform: rotate(-1.2deg); transform-origin: left center;
+}
+#book-content p { line-height: 1.5; font-size: 14px; }
+.book-note {
+  font-family: "Caveat", cursive; font-size: 21px; color: var(--ink-soft);
+  transform: rotate(-0.8deg); transform-origin: left center;
+}
+
+/* Mapa: each district is Resh's own simplified ink sketch on
+   transparent paper, name scribbled under it. Four sketches per page,
+   two by two: Centro/Leste/Sul/Depósito on the left page, Oeste/Norte/
+   Passarela/Korbia inteira on the right. */
+.sketch-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 14px;
+}
+.sketch-card {
+  position: relative; background: none; border: none; cursor: pointer;
+  font-family: inherit; color: var(--ink); padding: 4px 2px 2px;
+  border-radius: 12px; transition: transform 0.15s ease;
+}
+.sketch-card:nth-child(odd) { transform: rotate(-0.7deg); }
+.sketch-card:nth-child(even) { transform: rotate(0.6deg); }
+.sketch-card:hover { transform: rotate(0deg) scale(1.04); }
+.sketch-card img {
+  width: 100%; height: min(134px, 19.5dvh); object-fit: contain; display: block;
+}
+.sketch-name {
+  display: block; font-family: "Caveat", cursive; font-size: 26px;
+  font-weight: 700; line-height: 1.05; text-align: center;
+}
+.sketch-sub {
+  display: block; font-size: 11px; font-style: italic;
+  color: var(--ink-soft); text-align: center; line-height: 1.25;
+}
+.sketch-here {
+  position: absolute; top: 2px; right: 2px; z-index: 1;
+  font-family: "Caveat", cursive; font-size: 22px; font-weight: 700;
+  color: #b3372a; transform: rotate(7deg);
+  border: 2px solid rgba(179,55,42,0.75);
+  border-radius: 50% 46% 52% 48% / 58% 52% 48% 42%;
+  padding: 0 9px 2px; background: rgba(255,250,238,0.55);
+}
+
+.hyp-card {
+  background: rgba(255,250,238,0.55);
+  border: 1.5px dashed rgba(139,90,43,0.65);
+  padding: 10px 14px; border-radius: 4px 14px 5px 12px;
+}
+.hyp-card strong { font-family: "Caveat", cursive; font-size: 26px; line-height: 1.1; }
+.hyp-stage { font-size: 11px; text-transform: uppercase; font-weight: bold; color: var(--ink-soft); }
+.hyp-confirmed { border-color: #2f7d4d; }
+.hyp-discarded { border-color: #c44536; opacity: 0.7; }
+
+/* Inventários: rabisco dela, não menu. Favor ganho vira um risquinho
+   no tally; favor gasto apaga o risquinho, sem riscar por cima.
+   Ferramenta gasta entorta no desenho e perde risquinho. Item é
+   desenho com nome escrito do lado. A primeira dupla de páginas é
+   saquinho, ferramentas e bolsa; as seguintes guardam as coisas
+   estranhas que ela pega pelo caminho, três por página, e o caderno
+   ganha página nova conforme o mistério junta tralha. */
+#book-content { position: relative; }
+#book-content.inv-mode .book-page { padding-bottom: 40px; }
+.inv-title { font-family: "Caveat", cursive; font-size: 27px; font-weight: 700; line-height: 1; transform: rotate(-1deg); transform-origin: left center; }
+.inv-favors { display: flex; align-items: center; gap: 16px; min-height: 92px; }
+.inv-favors .sketch-svg { width: 96px; flex: none; transform: rotate(-2deg); }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; min-height: 36px; }
+.tally-group { position: relative; width: 38px; height: 36px; flex: none; }
+.tally-group i {
+  position: absolute; bottom: 2px; width: 3.5px; height: 31px;
+  background: var(--ink); border-radius: 2px; transform-origin: bottom center;
+}
+.tally-group i.diag {
+  left: -2px; bottom: auto; top: 16px; width: 42px; height: 3.5px;
+  transform: rotate(-34deg);
+}
+.tally-empty { font-family: "Caveat", cursive; font-size: 22px; color: var(--ink-soft); transform: rotate(-1.5deg); }
+.tools-sketch { width: 100%; max-width: 320px; }
+.tools-sketch svg { width: 100%; height: auto; display: block; }
+.tools-ticks { display: flex; gap: 6px; align-items: flex-end; height: 20px; margin: 2px 0 0 6px; }
+.tools-ticks i { width: 3px; height: 18px; background: var(--ink-soft); border-radius: 2px; transform-origin: bottom center; }
+.tools-ticks i.half { height: 9px; opacity: 0.75; }
+.tools-note {
+  font-family: "Caveat", cursive; font-size: 23px; line-height: 1.15;
+  transform: rotate(-1.2deg); transform-origin: left center;
+}
+.tools-note small { display: block; font-size: 20px; color: var(--ink-soft); }
+.tools-note small u { text-decoration: underline wavy rgba(139,90,43,0.7) 1.5px; text-underline-offset: 3px; }
+.sketch-svg { height: auto; display: block; }
+.scribble-list { display: flex; flex-direction: column; gap: 4px; }
+.scribble-item {
+  display: flex; align-items: center; gap: 12px;
+  transform: rotate(var(--tilt, 0deg));
+}
+.scribble-item:nth-child(2) { margin-left: 18px; }
+.scribble-item:nth-child(3) { margin-left: 4px; }
+.scribble-item:nth-child(4) { margin-left: 24px; }
+.scribble-item .sketch-svg { width: 104px; flex: none; }
+.scribble-item.big .sketch-svg { width: 128px; }
+.scribble-name { font-family: "Caveat", cursive; font-size: 26px; font-weight: 700; line-height: 1.05; }
+.scribble-qty { font-size: 21px; color: var(--ink-soft); margin-left: 4px; }
+.scribble-note { font-family: "Caveat", cursive; font-size: 20px; line-height: 1.15; color: var(--ink-soft); }
+.inv-blank { font-family: "Caveat", cursive; font-size: 64px; font-weight: 700; color: rgba(92,73,56,0.4); transform: rotate(6deg); margin: 26px 0 0 34px; }
+.inv-flip {
+  position: absolute; left: 7.8%; right: 14%; bottom: 34px;
+  display: flex; justify-content: space-between; align-items: center;
+  pointer-events: none; z-index: 2;
+}
+.inv-flip button {
+  pointer-events: auto; background: none; border: none; cursor: pointer;
+  font-family: "Caveat", cursive; font-size: 25px; font-weight: 700;
+  color: var(--ink); padding: 2px 6px; transition: transform 0.15s ease;
+}
+.inv-flip button:hover { transform: scale(1.08) rotate(-1deg); }
+.inv-flip button.ghost { visibility: hidden; }
+.inv-pagenum { font-family: "Caveat", cursive; font-size: 19px; color: var(--ink-soft); transform: rotate(-2deg); margin-left: 14%; }
+
+/* ESC menu */
+#esc-card {
+  position: relative; width: min(360px, 92vw);
+  background: linear-gradient(180deg, #f7efe0, #eadbc0);
+  border: 3px solid var(--brass); outline: 2px solid var(--ink);
+  border-radius: 10px; padding: 26px 24px 20px;
+  display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 22px 54px rgba(0,0,0,0.8);
+}
+#esc-card h2 { text-align: center; font-size: 22px; margin-bottom: 6px; }
+#esc-card .btn-primary { width: 100%; padding: 11px; }
+#esc-msg { text-align: center; font-style: italic; font-size: 13px; min-height: 18px; color: var(--ink-soft); }
+#esc-hint { text-align: center; font-size: 11px; color: var(--ink-soft); }
+
+/* Phone: thinner frame, smaller instruments, book turns upright */
+@media (max-width: 720px) {
+  #dialogue-box {
+    width: calc(100vw - 100px);
+    transform: translateX(calc(-50% - 26px));
+    bottom: calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    border-width: 42px; border-image-width: 42px;
+  }
+  #dialogue-inner { margin: -28px -22px -24px; }
+  .frame-corner { width: 108px; }
+  .corner-tl { top: -62px; left: -62px; }
+  .corner-tr { top: -62px; right: -62px; }
+  .corner-bl { bottom: -62px; left: -62px; }
+  .corner-br { bottom: -62px; right: -62px; }
+  /* Rail in two rows on the phone: nameplate centered above,
+     gauges and Carga Social straddling the frame below it */
+  #console-rail {
+    display: grid; grid-template-columns: auto 1fr auto;
+    align-items: center; margin: -76px -2px 0; min-height: 0; gap: 6px 8px;
+  }
+  #speaker-tag {
+    grid-column: 1 / -1; grid-row: 1; justify-self: center;
+    font-size: 13px; padding: 5px 16px; max-width: 84vw;
+  }
+  .risk-gauges { gap: 6px; grid-column: 1; grid-row: 2; }
+  .gauge, .gauge-dial { width: 50px; height: 50px; }
+  .gauge-label { font-size: 9px; padding: 0 6px; bottom: -7px; }
+  .nixie-rack { gap: 2px; padding: 4px 6px 3px; justify-self: end; grid-column: 3; grid-row: 2; }
+  .nixie-row { gap: 4px; }
+  .nixie-label { font-size: 8px; }
+  .nixie-tubes { gap: 3px; }
+  .nixie-tube { width: 10px; height: 18px; }
+  .gear-set { width: 30px; height: 25px; }
+  .gear-big { width: 20px; height: 20px; }
+  .gear-mid { width: 14px; height: 14px; }
+  .gear-small { width: 10px; height: 10px; }
+  #dialogue-text { font-size: 15px; min-height: 0; margin: 10px 2px 8px; }
+  #dialogue-box.console-only #dialogue-text { font-size: 13px; }
+  .choice-btn { font-size: 13px; padding: 8px 11px; }
+  #dialogue-footer { margin-top: 8px; padding-top: 8px; gap: 8px; }
+  .day-meta { font-size: 12px; }
+  .day-meta small { display: none; }
+  #btn-book { width: 56px; height: 62px; right: -98px; bottom: -40px; }
+  #btn-pouch { width: 58px; height: 54px; right: -100px; bottom: 34px; }
+  .pouch-count { font-size: 11px; padding: 0 7px; }
+  .btn-primary { padding: 8px 13px; font-size: 13px; }
+  .hotspot { max-width: 46vw; white-space: normal; text-align: center; line-height: 1.15; }
+  #portrait-img { max-width: 72vw; }
+
+  /* The book stays an open spread on the phone, same page break over
+     the stitching; each page just carries one sketch per row. */
+  #book-card {
+    width: 94vw; height: 86dvh; aspect-ratio: auto;
+  }
+  #book-content { padding: 9% 14% 8% 7.8%; }
+  .book-tab::after { inset: -8px -8px -8px -8px; }
+  .book-head { height: 74px; }
+  #book-content h3 { font-size: 25px; }
+  .book-note { font-size: 18px; }
+  .sketch-grid { grid-template-columns: 1fr; gap: 6px; }
+  .sketch-card img { height: min(76px, 10dvh); }
+  .sketch-name { font-size: 22px; }
+  .sketch-sub { font-size: 10px; }
+  .sketch-here { font-size: 18px; padding: 0 7px 1px; }
+  .hyp-card { padding: 8px 9px; }
+  .hyp-card strong { font-size: 22px; }
+  .inv-title { font-size: 21px; white-space: nowrap; }
+  .inv-favors { gap: 9px; min-height: 0; }
+  .inv-favors .sketch-svg { width: 54px; }
+  .tally-group { width: 30px; height: 30px; }
+  .tally-group i { height: 25px; }
+  .tally-group i.diag { width: 34px; top: 13px; }
+  .scribble-item { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .scribble-item:nth-child(2), .scribble-item:nth-child(4) { margin-left: 6px; }
+  .scribble-item .sketch-svg { width: 58px; }
+  .scribble-item.big .sketch-svg { width: 72px; }
+  .scribble-name { font-size: 21px; overflow-wrap: break-word; }
+  .scribble-note { font-size: 17px; }
+  .inv-flip { bottom: 46px; }
+  .tools-note { font-size: 20px; }
+  .inv-flip button { font-size: 21px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gear-img, #scene-bg, #portrait-img, #btn-book.has-new .pill { animation: none; }
+  .gear-set, .gauge-needle { transition: none; }
+  .nixie-rack.charge-changed .nixie-tubes { animation: none; }
+}

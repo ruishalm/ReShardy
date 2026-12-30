@@ -12,7 +12,7 @@
 
 ---
 
-## 2. Geografia e Estrutura da Cidade nas Nuvens
+## 2. Geografia e Estrutura de Korbia (A Cidade nas Nuvens)
 
 * **O Bolsão Estável:** Em um "canto" específico do céu, os cristais se estabilizam naturalmente, permitindo que estruturas permaneçam estacionárias por tempo indeterminado.
 * **Crescimento Orgânico (Vertical e Horizontal):** Ao longo de décadas ou séculos, incontáveis balões e dirigíveis de todos os tamanhos imagináveis foram se aglomerando nesse ponto. Inicialmente ligados por cordas e pontes simples, com o tempo ganharam passarelas formando ruas e muitas tirolesas.
@@ -40,7 +40,7 @@ Bem lá no alto — muito acima do aglomerado inferior e **totalmente inacessív
 
 ### Economia de Escambo e Ciclo de Lixo
 
-* **Escambo Puro:** Não há moeda formal na cidade — tudo funciona na base do escambo direto (você precisa de algo, você faz algo, troca um serviço, peça ou porção de pasta).
+* **Escambo Puro & "Favores":** Não há moeda formal de governo em Korbia — tudo funciona na base do escambo direto e de um sistema informal de crédito comunitário chamado **Favores** (representado por uma **engrenagemzinha**): você faz serviços/consertos para ganhar Favores e os gasta comprando peças no Depósito, trocando com ferreiros, comprando lámen ou consertando ferramentas gastas.
 * Os moradores de cima aparentemente descartam seus restos "jogando pela janela".
 * O povo da cidade abaixo vive desses restos: coleta o lixo em queda livre e recicla peças, engenhocas e cristais que ainda guardam alguma funcionalidade.
 * **Regras e Aparência dos Cristais:**
@@ -56,10 +56,11 @@ Bem lá no alto — muito acima do aglomerado inferior e **totalmente inacessív
 
 * **Clima Social:** A população sobrevive na base do improviso e da solidariedade, carregando sempre uma revolta latente pelas dificuldades impostas lá de cima.
 * **Polícia Mecânica (Autômatos) — Sem Lei, Sem Julgamento:** Mantém um **controle civil básico** (brigas, roubos, agressões etc.) e impede qualquer tentativa de alcançar os 3 dirigíveis. **Não há julgamentos e não há lei** — quem é levado pelos Autômatos simplesmente vira um **Cog**. Lá em cima, os oficiais puramente mecânicos são chamados de **Autômatos**.
+  * **Aparência dos Autômatos:** Não são humanoides comuns — são **bípedes sem cabeça** (o chassi termina plano na altura dos ombros), construídos ao redor de uma **coluna/"poste" central** no tronco de onde saem **3 braços principais (todos com 2 cotovelos)** e vários outros apêndices articulados em hastes (pinças, garras e algemas de contenção), além de **2 pares de asas mecanizadas (estilo libélula/mosca) que nascem dos ombros e descem fechadas até os pés como uma capa longa**, com membranas de **brilho madrepérola/iridescente** (igual asa de mosca).
 * **Os "Cogs" / "Biotômatos":**
   * Quando a polícia leva alguém, a pessoa é encaminhada a um **dirigível dos Machinomantes**.
-  * Lá, eles **lobotomizam** a vítima e **inserem pequenos mecanismos no cérebro**, suprimindo a personalidade original por uma diretiva mecânica.
-  * Quem retorna anda, trabalha, se locomove e come normalmente, mas perdeu toda a capacidade de vontade própria e interação social.
+  * Lá, eles **lobotomizam** a vítima e **inserem mecanismos visíveis no cérebro (um implante grande, cobrindo cerca de 1/4 do crânio)**, suprimindo a personalidade original por uma diretiva mecânica. Cogs existem de **todas as idades** (jovens, adultos e idosos).
+  * Quem retorna anda, trabalha, se locomove e come normalmente, com **rosto e olhar completamente inexpressivos** (sem tristeza, cansaço ou sofrimento aparente — apenas vazio mecânico), tendo perdido toda a capacidade de vontade própria e interação social.
   * A população de baixo os chama de **"Cogs"** — e **ninguém os destrata nem os marginaliza**; o sentimento geral da cidade em relação a eles é de **pena e dó**.
   * Os moradores dos 3 dirigíveis lá em cima, por contraste aos *Autômatos*, chamam essas pessoas convertidas de **"Biotômatos"**.
 
@@ -115,7 +116,8 @@ Bem lá no alto — muito acima do aglomerado inferior e **totalmente inacessív
 
 ### Reshardy / "Resh" (Protagonista)
 
-* **Perfil:** Mulher de **25 a 30 anos**, espoleta, alegre e energética. Trabalha para um velhinho numa oficina que conserta quinquilharias (equivalente a uma lojinha de eletrônicos arcanos) e é especialista em identificar e trabalhar com cristais (observando suas faces com auxílio de suas lentes). É muito amiga de um casal de coletores de rede.
+* **Perfil e Persona:** Mulher de **25 a 30 anos**, espoleta, elétrica, curiosa e teimosa. Trabalha para o **Sr. Torno** numa oficina que conserta quinquilharias (equivalente a uma lojinha de eletrônicos arcanos), mas na prática é a **faz-tudo da região** — todo mundo chama a Resh quando trava uma válvula, falha um cilindro ou solta um cabo. É especialista em identificar e trabalhar com cristais (observando suas faces com auxílio de suas lentes). É muito amiga do casal de coletores de rede.
+  * **Traços psicológicos:** Não sossega enquanto não desmonta algo para entender como funciona; é prática e generosa sem discurso de heroína; não tem reverência pelos "grandes de cima"; e apesar de falante e agitada de dia, sua **bateria social esgota** à noite e ela precisa de silêncio.
 * **Rotina Fora de Casa:** Passa dias fora com frequência, principalmente fazendo **serviços de manutenção** em setores distantes — mas às vezes também foge para **passarelas pouco utilizadas apenas para dormir vendo as estrelas**.
 * **Relação com os Cogs:** Sempre que pode, pega **2 tigelas de comida** e entrega uma para o primeiro *Cog* que encontrar (a maioria apenas para, se encosta em algum canto, come e depois volta ao que estava fazendo; alguns poucos só pegam a tigela e seguem andando). Costuma dizer: *"Não é porque eles não respondem que não merecem algo gostoso! Se eu um dia terminar assim, que ao menos continue comendo bem!"*
 * **Aparência Física:** Ruiva, alta, magrela/esguia e peituda. Cabelos cacheados sempre presos num coque com **2 mechinhas** soltas caindo.
@@ -133,8 +135,9 @@ Bem lá no alto — muito acima do aglomerado inferior e **totalmente inacessív
 
 ### Personagens Próximos
 
-* **O Velhinho da Oficina:** Dono da oficina de quinquilharias e sucatas onde Reshardy trabalha.
-* **O Casal de Coletores:** Grandes amigos de Reshardy; voam em bicicletópteros com redes para capturar os descartes vindos dos dirigíveis superiores.
+* **Sr. Torno (O Velhinho da Oficina):** Dono da oficina de quinquilharias e sucatas onde Reshardy trabalha; guarda a memória antiga do bairro e teme pela Resh porque o **Cog Diferentão** foi "a Resh do passado" para ele.
+* **Biel & Brida (O Casal de Coletores):** Grandes amigos de Reshardy; voam em bicicletópteros com redes para capturar os descartes vindos dos dirigíveis superiores.
+* **Kessel (Tio do Lámen) & Rebit (Ferreiro):** Figuras queridas do cotidiano no Centro e nas Oficinas.
 
 ---
 

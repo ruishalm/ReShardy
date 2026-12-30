@@ -11,7 +11,7 @@
 
 * **Fantasia Central:** Viver o cotidiano de uma reparadora de cristais e engenhocas numa cidade flutuante feita de balões e sucata — até que um único gesto impossível de um *Cog* acende sua curiosidade e a leva a desvendar o segredo silencioso dos 3 grandes dirigíveis acima das nuvens.
 * **Pilar 1 — Curiosidade Humana (Sem Herói Escolhido):** A Resh não investiga para "salvar o mundo"; ela investiga porque é curiosa, observadora, teimosa e se importa com os *Cogs*.
-* **Pilar 2 — Tato & Observação:** Consertar não é apertar um botão automático; é girar a peça na mão, comparar com a Lousa da oficina, ajustar engrenagens concêntricas e olhar cristais através de lentes caleidoscópicas.
+* **Pilar 2 — Investigação Empírica (Sem Dica Automática):** Ao contrário de apertar um botão automático, a investigação segue 3 etapas reais: **Suposição (1–3 hipóteses)** → **Teste** (comparar peças no Depósito/outros Cogs) → **Confirmação** (com as 3 lentes). *(A antiga bancada 3D de [`prototype/index.html`](./prototype/index.html) foi descartada do loop principal da Visual Novel.)*
 * **Pilar 3 — Estética Aquarela & Nanquim:** Estilo próximo a *Final Fantasy* clássico em **aquarela com manchas** (dissolvendo o horizonte das nuvens) e **contornos de nanquim**.
 
 ---
@@ -52,11 +52,11 @@
 
 ## 4. Loop Principal de Gameplay
 
-### A. Rotina Diária (Exploração & Escambo)
-1. **Manhã na Oficina:** Analisar cilindros/engenhocas trazidos por vizinhos e coletores na bancada tátil.
-2. **Travessia pela Cidade:** Cruzar passarelas e tirolesas entre balões para entregar reparos ou coletar peças por escambo.
-3. **Almoço / Balão-Lámen:** Trocar uma porção de pasta por **2 tigelas de lámen** e entregar uma ao **primeiro *Cog* que encontrar** (observando o comportamento padrão silencioso deles).
-4. **Noite (Opcional):** Colher cogumelos invertidos 2h antes do sol nascer ou descansar numa passarela esquecida olhando as estrelas.
+### A. Rotina Diária, Bateria Social (`5/5`) & Favores
+1. **Movimento Livre + Bateria Social (`5/5`):** Mover-se entre distritos e conversar trivialmente é grátis; investigações densas, inspeções com lentes e situações tensas gastam Bateria Social. Comer no **Balão-Lámen** recupera fôlego; em `0`, a Resh só quer dormir em **casa (Sul)** ou na **Passarela das Estrelas**.
+2. **Favores (engrenagemzinha) & Ferramentas:** Fazer bicos de "faz-tudo" rende Favores para comprar peças no Depósito, trocar com o **Rebit** ou **reparar as ferramentas da Resh** quando desgastam.
+3. **Almoço / Balão-Lámen:** Trocar pasta/Favores por **2 tigelas de lámen** com **Kessel** e entregar uma ao **primeiro *Cog* que encontrar** (observando o comportamento neutro absoluto deles).
+4. **Sem Punição por Tempo (Gatilhos de Empurrãozinho):** O jogador pode explorar Korbia por quantos dias quiser (inclusive visitando a **Biblioteca do Velho Doido** no Oeste); se enrolar demais, o mundo dá empurrõezinhos orgânicos (acordar vendo o *Cog Diferentão* na passarela, achar peças, repetir um micro-incidente).
 
 ### B. Bancada Tátil — O Sistema Modular (`4 × 4 × 4 = 64 Variações`)
 Baseado na regra de que cada etapa só exige o que já está visível para o jogador (validado no protótipo em [`prototype/index.html`](./prototype/index.html)):
@@ -119,7 +119,7 @@ Baseado na regra de que cada etapa só exige o que já está visível para o jog
 
 ## 9. Questões em Aberto
 
-- [ ] **Nome oficial do jogo** e nome da **cidade nas nuvens** (na língua local).
-- [ ] **Nomes próprios** do velhinho da oficina e do casal de coletores.
+- [ ] **Nome oficial do jogo** *(cidade nas nuvens oficializada como **Korbia**).*
+- [x] **Nomes próprios do elenco:** **Sr. Torno** (oficina), **Biel & Brida** (coletores), **Kessel** (lámen), **Rebit** (ferreiro), **Mina** (costureira), **Orin** (garimpeiro), **Varek** (vigia).
 - [ ] **Engine definitiva:** Three.js/Web vs Godot 4 (3D aquarela com *outline* e shader customizado).
 - [ ] **Polimento da Bancada:** texturas pintadas em aquarela e partículas (vapor/esporos) no `workbench_kit.glb`.

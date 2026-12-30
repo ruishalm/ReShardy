@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reshardy — O Mistério do Cog que Hesitou</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="period-manha">
+    <!-- Main Viewport -->
+    <button id="btn-menu" title="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        Menu
+      </button>
+      <main id="stage">
+      <div id="scene-layer">
+        <img id="scene-bg" src="" alt="Cenário de Korbia" />
+        <div id="volumetric-rays"></div>
+        <canvas id="fx-canvas"></canvas>
+        <div id="time-overlay"></div>
+        <div id="night-lights"></div>
+        <div id="hotspots-layer"></div>
+      </div>
+
+      <!-- Character Sprite Foreground -->
+      <div id="portrait-layer" class="hidden pos-center">
+        <img id="portrait-img" src="" alt="" />
+      </div>
+
+      <!-- Dialogue box in layers: text on parchment, painted frame on the border,
+           instruments on top. Mapa, Hipóteses e Inventários moram no livrinho;
+           salvar mora no menu. -->
+      <section id="dialogue-box">
+        <div id="dialogue-inner">
+          <div id="console-rail">
+            <div class="risk-gauges">
+              <div class="gauge" id="hud-alert-gauge" title="Alerta dos Autômatos">
+                <div class="gauge-dial">
+                  <img src="assets/ui/gauge.webp" alt="" />
+                  <span class="gauge-needle" id="hud-alert-needle"></span>
+                  <span class="gauge-hub"></span>
+                </div>
+                <span class="gauge-label">Alerta <b id="hud-alert-num">0</b></span>
+              </div>
+              <div class="gauge" id="hud-tension-gauge" title="Tensão da Cidade">
+                <div class="gauge-dial">
+                  <img src="assets/ui/gauge.webp" alt="" />
+                  <span class="gauge-needle" id="hud-tension-needle"></span>
+                  <span class="gauge-hub"></span>
+                </div>
+                <span class="gauge-label">Tensão <b id="hud-tension-num">0</b></span>
+              </div>
+            </div>
+
+            <div id="speaker-tag"></div>
+
+            <div class="nixie-rack" id="nixie-rack" role="img" aria-label="Carga Social" title="Carga Social, pique pra lidar com pessoas">
+              <div class="nixie-row">
+                <div class="nixie-tubes" id="hud-battery"></div>
+                <div class="gear-set" id="gear-set" aria-hidden="true">
+                  <img class="gear-img gear-big" src="assets/ui/engrenagem.webp" alt="" />
+                  <img class="gear-img gear-mid" src="assets/ui/engrenagem.webp" alt="" />
+                  <img class="gear-img gear-small" src="assets/ui/engrenagem.webp" alt="" />
+                </div>
+              </div>
+              <span class="nixie-label">Carga Social</span>
+            </div>
+          </div>
+
+          <p id="dialogue-text"></p>
+          <div id="choices-list"></div>
+
+          <div id="dialogue-footer">
+            <div class="day-meta">
+              <span class="clock-icon" id="hud-period-icon"></span>
+              <strong id="hud-day">Dia 1</strong>
+              <small id="hud-period">Korbia</small>
+            </div>
+            <div class="footer-actions">
+              <button id="btn-continue" class="btn-primary hidden">Continuar ▸</button>
+            </div>
+          </div>
+        </div>
+        <img class="frame-corner corner-tl" src="assets/ui/canto-tubos.webp" alt="" aria-hidden="true" />
+        <img class="frame-corner corner-tr" src="assets/ui/canto-tubos.webp" alt="" aria-hidden="true" />
+        <img class="frame-corner corner-bl" src="assets/ui/canto-tubos.webp" alt="" aria-hidden="true" />
+        <img class="frame-corner corner-br" src="assets/ui/canto-tubos.webp" alt="" aria-hidden="true" />
+        <button id="btn-pouch" title="Favores, abrir os inventários" aria-label="Favores, abrir os inventários">
+          <img src="assets/ui/saquinho.webp" alt="" />
+          <span id="favors-count" class="pouch-count">2</span>
+        </button>
+        <button id="btn-book" title="Livrinho, caderno da Resh" aria-label="Abrir o livrinho, caderno da Resh">
+          <img src="assets/ui/livrinho-fechado.webp" alt="" />
+          <span id="hyp-count" class="pill">0</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- Livrinho: as abas do próprio caderno são a navegação.
+         Mapa, Hipóteses e Inventários, nessa ordem, de cima pra baixo. -->
+    <aside id="book-overlay" class="overlay hidden">
+      <div id="book-card">
+        <button id="book-close" class="btn-close" title="Fechar o livrinho">✕</button>
+        <button class="book-tab" data-tab="mapa"><span class="tab-label">Mapa</span></button>
+        <button class="book-tab" data-tab="hipoteses"><span class="tab-label">Hipóteses</span> <span id="book-hyp-count" class="pill hidden">0</span></button>
+        <button class="book-tab" data-tab="inventarios"><span class="tab-label">Inventários</span></button>
+        <div id="book-content"></div>
+      </div>
+    </aside>
+
+    <!-- Menu do ESC: salvar, carregar, reiniciar -->
+    <aside id="esc-overlay" class="overlay hidden">
+      <div id="esc-card">
+        <h2>Pausa</h2>
+        <button class="btn-primary" id="do-save">Salvar</button>
+        <button class="btn-primary" id="do-load">Carregar</button>
+        <button class="btn-primary" id="do-reset">Reiniciar Dia 1</button>
+        <button class="btn-primary" id="esc-resume">Continuar jogando</button>
+        <p id="esc-msg"></p>
+        <p id="esc-hint">ESC fecha o menu</p>
+      </div>
+    </aside>
+  </div>
+
+    <script src="data/world.js"></script>
+  <script src="data/story_act1.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>
