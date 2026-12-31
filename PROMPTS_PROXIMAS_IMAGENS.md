@@ -91,3 +91,10 @@ Fluxo de transição: **Splash 1 → Desenho 1 → Objeto Entrada (Cristal Madre
 6. **Objeto Saída — Desenho (Aquarela):** Close da **mesma chaminé de vapor** em nanquim e aquarela, com o vapor virando mancha de pigmento/nuvem.
 7. **Desenho 2 (Aquarela):** Cog segurando a tigela na passarela enquanto o vapor se dissipa.
 8. **Splash 2 (Aquarela):** Plano aberto da passarela ao entardecer com o Cog sumindo na multidão ("saindo cogando").
+
+---
+
+## Coisas Pendentes para Gerar (Sessão 2026-12-30)
+
+- [ ] **Placa / Painel estilizado para nome dos lugares (aquarela + latão):** substituirá a tag simples no **topo centralizado** do modo exploração (`#dialogue-box.console-only #speaker-tag`).
+- [ ] **Character sheet + sprite do Velho Doido (Velho Guardião da História):** hoje usa `torno.png` como placeholder na biblioteca do Oeste (`31_lugar_biblioteca_velho_doido.jpg`). *Pendente de roteiro: desenvolver melhor a história, personalidade e arco dele.*

@@ -15,6 +15,7 @@
       { id: "pasta_doce", name: "Porção de Pasta Doce", qty: 1 }
     ],
     hypotheses: [],
+    focusedHypId: null,
     flags: {},
     currentScene: "intro_1"
   });
@@ -29,6 +30,7 @@
 
   const els = {
     app: document.getElementById("app"),
+    stage: document.getElementById("stage"),
     hudDay: document.getElementById("hud-day"),
     hudPeriod: document.getElementById("hud-period"),
     hudPeriodIcon: document.getElementById("hud-period-icon"),
@@ -41,6 +43,7 @@
     gearSet: document.getElementById("gear-set"),
     hypCount: document.getElementById("hyp-count"),
     favorsCount: document.getElementById("favors-count"),
+    hudFocusPill: document.getElementById("hud-focus-pill"),
     btnPouch: document.getElementById("btn-pouch"),
     bookHypCount: document.getElementById("book-hyp-count"),
     btnBook: document.getElementById("btn-book"),
@@ -49,6 +52,8 @@
     escOverlay: document.getElementById("esc-overlay"),
     escMsg: document.getElementById("esc-msg"),
     sceneBg: document.getElementById("scene-bg"),
+    cgLayer: document.getElementById("cg-layer"),
+    cgImg: document.getElementById("cg-img"),
     nightLights: document.getElementById("night-lights"),
     hotspotsLayer: document.getElementById("hotspots-layer"),
     portraitLayer: document.getElementById("portrait-layer"),
@@ -78,14 +83,63 @@
     state.bag = state.bag.filter((x) => x.qty > 0);
   }
 
+  function recomputeHypStage(h) {
+    const confirmAt = typeof h.confirmAt === "number" ? h.confirmAt : (h.kind === "oficio" ? 2 : 3);
+    const discardAt = typeof h.discardAt === "number" ? h.discardAt : -2;
+    if (h.score >= confirmAt) h.stage = "confirmed";
+    else if (h.score <= discardAt) h.stage = "discarded";
+    else if (h.score > 0 || (h.evidences && h.evidences.length > 0 && h.score !== 0)) h.stage = h.score > 0 ? "tested" : "supposition";
+    else h.stage = "supposition";
+  }
+
   function upsertHypothesis(h) {
     const existing = state.hypotheses.find((x) => x.id === h.id);
     if (existing) {
-      existing.stage = h.stage || existing.stage;
-      existing.note = h.note || existing.note;
+      if (h.title) existing.title = h.title;
+      if (h.kind) existing.kind = h.kind;
+      if (typeof h.confirmAt === "number") existing.confirmAt = h.confirmAt;
+      if (typeof h.discardAt === "number") existing.discardAt = h.discardAt;
+      if (h.note) existing.note = h.note;
+      if (typeof h.score === "number") existing.score = h.score;
+      if (h.stage) existing.stage = h.stage;
+      if (!existing.evidences) existing.evidences = [];
+      if (typeof h.score === "number" && !h.stage) recomputeHypStage(existing);
     } else {
-      state.hypotheses.push({ ...h });
+      const kind = h.kind || "misterio";
+      const entry = {
+        id: h.id,
+        title: h.title || h.id,
+        kind,
+        score: typeof h.score === "number" ? h.score : 0,
+        confirmAt: typeof h.confirmAt === "number" ? h.confirmAt : (kind === "oficio" ? 2 : 3),
+        discardAt: typeof h.discardAt === "number" ? h.discardAt : -2,
+        stage: h.stage || "supposition",
+        note: h.note || "",
+        evidences: h.evidences ? h.evidences.map((e) => ({ ...e })) : []
+      };
+      if (!h.stage) recomputeHypStage(entry);
+      state.hypotheses.push(entry);
     }
+  }
+
+  function addHypEvidence(ev) {
+    if (!ev || !ev.id) return;
+    let h = state.hypotheses.find((x) => x.id === ev.id);
+    if (!h) {
+      if (ev.onlyIfExists) return;
+      upsertHypothesis({ id: ev.id, title: ev.title || ev.id, kind: ev.kind, note: ev.note });
+      h = state.hypotheses.find((x) => x.id === ev.id);
+    }
+    if (!h.evidences) h.evidences = [];
+    const evId = typeof ev.evId === "function" ? ev.evId() : ev.evId;
+    if (evId && h.evidences.some((x) => x.evId === evId)) return;
+    const delta = typeof ev.delta === "number" ? ev.delta : 0;
+    h.evidences.push({ evId: evId || null, delta, text: ev.text || "" });
+    if (ev.note) h.note = ev.note;
+    const minScore = typeof h.discardAt === "number" ? h.discardAt : -2;
+    const maxScore = typeof h.confirmAt === "number" ? h.confirmAt : 3;
+    h.score = Math.max(minScore, Math.min(maxScore, (h.score || 0) + delta));
+    recomputeHypStage(h);
   }
 
   function applyEffects(eff) {
@@ -114,10 +168,23 @@
     if (eff.addBag) addBag(eff.addBag);
     if (eff.removeBag) removeBag(eff.removeBag);
     if (eff.setFlag) state.flags[eff.setFlag] = true;
+    if (Array.isArray(eff.setFlags)) {
+      eff.setFlags.forEach((f) => { state.flags[f] = true; });
+    }
     if (eff.incFlag) state.flags[eff.incFlag] = (state.flags[eff.incFlag] || 0) + 1;
+    if (eff.decFlag) state.flags[eff.decFlag] = Math.max(0, (state.flags[eff.decFlag] || 0) - 1);
+    if (eff.setZoioWaitRandom) {
+      state.flags.zoioWait = 1 + Math.floor(Math.random() * 3);
+    }
     if (eff.addHyp) upsertHypothesis(eff.addHyp);
     if (eff.addHyp2) upsertHypothesis(eff.addHyp2);
+    if (eff.addHyp3) upsertHypothesis(eff.addHyp3);
     if (eff.advanceHyp) upsertHypothesis(eff.advanceHyp);
+    if (eff.hypEvidence) addHypEvidence(eff.hypEvidence);
+    if (Array.isArray(eff.hypEvidences)) {
+      eff.hypEvidences.forEach((ev) => addHypEvidence(ev));
+    }
+    if (eff.focusHyp) state.focusedHypId = eff.focusHyp;
     if (eff.advancePeriod && state.periodIndex < 2) {
       state.periodIndex += 1;
     }
@@ -160,6 +227,34 @@
     if (req.flagNot && state.flags[req.flagNot]) {
       return { ok: false, reason: "Já feito" };
     }
+    if (req.hypConfirmed) {
+      const h = state.hypotheses.find((x) => x.id === req.hypConfirmed);
+      if (!h || h.stage !== "confirmed") {
+        return { ok: false, reason: "Requer hipótese confirmada" };
+      }
+    }
+    if (req.hypDiscarded) {
+      const h = state.hypotheses.find((x) => x.id === req.hypDiscarded);
+      if (!h || h.stage !== "discarded") {
+        return { ok: false, reason: "Requer hipótese descartada" };
+      }
+    }
+    if (req.hypExists) {
+      if (!state.hypotheses.some((x) => x.id === req.hypExists)) {
+        return { ok: false, reason: "Hipótese ainda não anotada" };
+      }
+    }
+    if (req.hypNotExists) {
+      if (state.hypotheses.some((x) => x.id === req.hypNotExists)) {
+        return { ok: false, reason: "Já anotada" };
+      }
+    }
+    if (req.hypNotResolved) {
+      const h = state.hypotheses.find((x) => x.id === req.hypNotResolved);
+      if (!h || h.stage === "confirmed" || h.stage === "discarded") {
+        return { ok: false, reason: h ? "Já resolvida" : "Hipótese ainda não anotada" };
+      }
+    }
     return { ok: true };
   }
 
@@ -197,6 +292,18 @@
     els.hudPeriodIcon.innerHTML = icons[period.id] || icons.tarde;
     const dist = window.KORBIA_WORLD.districts[state.district];
     els.hudPeriod.textContent = dist ? dist.name : state.district;
+    const focusedHyp = state.focusedHypId
+      ? state.hypotheses.find((x) => x.id === state.focusedHypId && x.stage !== "confirmed" && x.stage !== "discarded")
+      : null;
+    els.btnBook.title = focusedHyp ? `Livrinho · Seguindo: ${focusedHyp.title}` : "Livrinho, caderno da Resh";
+    if (focusedHyp) {
+      els.hudFocusPill.innerHTML = `<span class="focus-star">★</span><span class="focus-text">${focusedHyp.title}</span>`;
+      els.hudFocusPill.classList.remove("hidden");
+      els.hudFocusPill.classList.toggle("exploring", els.stage.classList.contains("exploring"));
+    } else {
+      els.hudFocusPill.classList.add("hidden");
+      els.hudFocusPill.classList.remove("exploring");
+    }
     renderNixie(els.hudBattery, state.battery, 5);
     if (lastBattery !== null && lastBattery !== state.battery) {
       els.nixieRack.classList.remove("charge-changed");
@@ -332,8 +439,11 @@
       els.hotspotsLayer.appendChild(btn);
     });
 
-    // Portrait hides; the box stays as a slim console (rail + footer always visible)
+    // Hide CG & portrait; stage enters exploration mode (16:9 art above compact dock)
+    els.cgLayer.classList.add("hidden");
+    els.cgLayer.classList.remove("cg-stare", "cg-insert");
     els.portraitLayer.classList.add("hidden");
+    els.stage.classList.add("exploring");
     els.dialogueBox.classList.add("console-only");
     els.speakerTag.textContent = dist.name;
     els.dialogueText.textContent = districtId === "mapa"
@@ -365,20 +475,31 @@
     if (scene.effects) applyEffects(scene.effects);
 
     els.hotspotsLayer.innerHTML = "";
-    const portraitSrc = scene.portrait && window.KORBIA_WORLD.portraits[scene.portrait];
-    if (portraitSrc) {
-      const pos = scene.pos || "center";
-      els.portraitLayer.className = `pos-${pos} sprite-enter`;
-      els.portraitImg.src = portraitSrc;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          els.portraitLayer.classList.remove("sprite-enter");
-        });
-      });
-    } else {
+    if (scene.cg) {
+      els.cgImg.src = scene.cg;
+      els.cgLayer.classList.remove("hidden");
+      els.cgLayer.classList.toggle("cg-stare", scene.cgEffect === "stare");
+      els.cgLayer.classList.toggle("cg-insert", scene.cgEffect === "insert");
       els.portraitLayer.className = "hidden";
+    } else {
+      els.cgLayer.classList.add("hidden");
+      els.cgLayer.classList.remove("cg-stare", "cg-insert");
+      const portraitSrc = scene.portrait && window.KORBIA_WORLD.portraits[scene.portrait];
+      if (portraitSrc) {
+        const pos = scene.pos || "center";
+        els.portraitLayer.className = `pos-${pos} sprite-enter`;
+        els.portraitImg.src = portraitSrc;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            els.portraitLayer.classList.remove("sprite-enter");
+          });
+        });
+      } else {
+        els.portraitLayer.className = "hidden";
+      }
     }
 
+    els.stage.classList.remove("exploring");
     els.dialogueBox.classList.remove("console-only");
     const distNow = window.KORBIA_WORLD.districts[state.district];
     els.speakerTag.textContent = scene.speaker || (distNow ? distNow.name : "Korbia");
@@ -755,14 +876,52 @@
           </section>
           <section class="book-page"><div class="book-head" aria-hidden="true"></div></section>`;
       } else {
-        const labels = { supposition: "1. Suposição", tested: "2. Testada", confirmed: "3. Confirmada", discarded: "Descartada" };
-        const hypCard = (h) => `
-          <div class="hyp-card hyp-${h.stage}">
-            <div class="hyp-stage">${labels[h.stage] || h.stage}</div>
+        const labels = { supposition: "Suposição", tested: "Ganhando força", confirmed: "Confirmada", discarded: "Descartada" };
+        const kindLabels = { oficio: "Ofício", misterio: "Mistério" };
+        const hypCard = (h) => {
+          const score = typeof h.score === "number" ? h.score : 0;
+          const min = typeof h.discardAt === "number" ? h.discardAt : -2;
+          const max = typeof h.confirmAt === "number" ? h.confirmAt : (h.kind === "oficio" ? 2 : 3);
+          const ticks = [];
+          for (let v = min; v <= max; v++) {
+            const cls = ["hyp-tick"];
+            if (v === 0) cls.push("origin");
+            if (v > 0 && score >= v) cls.push("filled-pro");
+            if (v < 0 && score <= v) cls.push("filled-con");
+            if (v === score) cls.push("current");
+            ticks.push(`<span class="${cls.join(" ")}" title="${v > 0 ? `+${v}` : v}"></span>`);
+          }
+          const scoreLabel = score > 0 ? `+${score}` : String(score);
+          const scoreCls = score > 0 ? "pro" : (score < 0 ? "con" : "");
+          const evs = Array.isArray(h.evidences) && h.evidences.length
+            ? `<ul class="hyp-ev-list">${h.evidences.map((e) => {
+                const sign = e.delta > 0 ? `+${e.delta}` : (e.delta < 0 ? String(e.delta) : "•");
+                const ec = e.delta >= 0 ? "hyp-ev-pro" : "hyp-ev-con";
+                return `<li class="${ec}"><b>${sign}</b> ${e.text}</li>`;
+              }).join("")}</ul>`
+            : "";
+          const kind = h.kind || "misterio";
+          const resolved = h.stage === "confirmed" || h.stage === "discarded";
+          const isFocused = !resolved && state.focusedHypId === h.id;
+          const followBtn = resolved
+            ? ""
+            : `<div class="hyp-actions"><button class="hyp-follow-btn${isFocused ? " active" : ""}" data-hyp="${h.id}">${isFocused ? "★ Seguindo" : "Seguir"}</button></div>`;
+          return `
+          <div class="hyp-card hyp-${h.stage}${isFocused ? " hyp-focused" : ""}">
+            <div class="hyp-meta">
+              <span class="hyp-stage">${labels[h.stage] || h.stage}</span>
+              <span class="hyp-kind hyp-kind-${kind}">${kindLabels[kind] || kind}</span>
+            </div>
             <strong>${h.title}</strong>
+            <div class="hyp-meter" aria-label="Medidor da hipótese: ${scoreLabel}">
+              <div class="hyp-ticks">${ticks.join("")}</div>
+              <span class="hyp-score ${scoreCls}">${scoreLabel}</span>
+            </div>
             <p>${h.note}</p>
-          </div>
-        `;
+            ${evs}
+            ${followBtn}
+          </div>`;
+        };
         // Quebra de página: a primeira metade na esquerda, o resto na direita.
         const cut = Math.ceil(state.hypotheses.length / 2);
         els.bookContent.innerHTML = `
@@ -774,6 +933,14 @@
             <div class="book-head" aria-hidden="true"></div>
             ${state.hypotheses.slice(cut).map(hypCard).join("")}
           </section>`;
+        els.bookContent.querySelectorAll(".hyp-follow-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.hyp;
+            state.focusedHypId = state.focusedHypId === id ? null : id;
+            renderHud();
+            renderBook();
+          });
+        });
       }
     } else {
       const bolsa = state.bag.filter((item) => itemMeta(item).kind !== "estranho");
@@ -848,6 +1015,7 @@
     openBook(state.hypotheses.length > seenHypotheses ? "hipoteses" : bookTab);
   });
   els.btnPouch.addEventListener("click", () => openBook("inventarios"));
+  els.hudFocusPill.addEventListener("click", () => openBook("hipoteses"));
   document.querySelectorAll(".book-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
       bookTab = tab.dataset.tab;
@@ -903,6 +1071,17 @@
     if (!els.escOverlay.classList.contains("hidden")) closeEsc();
     else if (!els.bookOverlay.classList.contains("hidden")) closeBook();
     else openEsc();
+  });
+
+  // Preload CG frames so cuts (e.g. cabisbaixo -> olho-firme -> cabisbaixo) are instant
+  [
+    "assets/cg/zoio-entrega.webp",
+    "assets/cg/zoio-cabisbaixo.webp",
+    "assets/cg/zoio-olho-firme.webp",
+    "assets/cg/resh-rasgo-cotovelo.webp"
+  ].forEach((src) => {
+    const img = new Image();
+    img.src = src;
   });
 
   window.VN = { state, hasBag, renderDistrict, startScene };

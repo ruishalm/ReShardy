@@ -72,15 +72,27 @@
 * Resh guarda um pedaço no bolso sem dar importância ainda (*"Engrenagem fina demais pra balão comum..."*).
 
 ### Cena 3.2 · Tarde no Centro — A Entrega da 2ª Tigela (*ZÓIO NO ZÓIO*)
-* **Cenário:** [`22_distrito_centro_cruzamento_denso.jpg`](./referencias/22_distrito_centro_cruzamento_denso.jpg).
-* Barulho normal da praça, vapor do Balão-Lámen, gente passando.
-* Resh pega as 2 tigelas com o **Kessel** e vai entregar a segunda para o próximo Cog que cruza a ponte — um homem de meia-idade com casaco remendado e o implante de 1/4 do crânio bem gasto.
-* **O MOMENTO:**
-  1. Resh estende a tigela com o sorriso prático de sempre.
-  2. O Cog segura a cumbuca… **e trava no meio do passo.**
-  3. O som da praça parece abaixar por um segundo.
-  4. Ele vira o rosto devagar e **crava os olhos direto nos olhos da Resh — ZÓIO NO ZÓIO**. Não é olhar vazio de vidro: há um lampejo desconcertante de **alguém ali dentro** olhando pra ela.
-  5. Antes que a Resh consiga falar qualquer coisa, os olhos dele apagam de volta pro vazio… e ele **sai "cogando"** normalmente pela passarela, como se nada tivesse acontecido.
+* **Gatilhos revisados (implementados em `vn/data/story_act1.js`):**
+  1. **1ª entrega de tigela (VN padrão):** sprites em cima da caixa — Resh diz que todos merecem comer bem, o Cog responde apenas `"..."`. Ao final, a barra da roupa da Resh **enrosca numa rebarba e rasga**.
+  2. **Mina (Costureira — fecha após acontecer):** ao costurar o rasgo, Mina conta que aquele Cog de casaco remendado era o **antigo aprendiz do Sr. Torno**. Isso arma o **Zóio no Zóio**.
+  3. **Próxima entrega — Sequência CG 3-Quadros (`vn/assets/cg/`):**
+     - `zoio-entrega.webp` — Resh: *"Pega algo melhor pra comer, todos merecem."*
+     - `zoio-cabisbaixo.webp` — Cog: `"..."`
+     - `zoio-olho-firme.webp` (vinheta dramática) — ele ergue o rosto e crava os olhos direto nos da Resh.
+     - `zoio-cabisbaixo.webp` — o olhar apaga e ele sai *"cogando"* pela passarela.
+     - Sprite da Resh: *"Foi coisa da minha cabeça ou ele realmente me olhou nos olhos?!"* → abre a hipótese `hyp_olhou_olho` (`+1`), `hyp_cristal_gasto` (`0`) e `hyp_sabotagem` (`0`).
+  4. **Repetição com cooldown:** após o 1º evento, há no **mínimo 1 entrega normal** sem acontecer; depois o contador sorteia **1 a 3 entregas** até o *Zóio no Zóio* repetir e somar **`+1`** no medidor de `hyp_olhou_olho`.
+
+### Regra de Hipóteses no Ato 1 (Cotidianas + Erradas + Mistério)
+* **Modo de trabalho (Ofício):** usar hipóteses para tarefas comuns da cidade (ex.: *"Cilindro do Sul: válvula empenada?"* e *"Lote do Torno: cristal trincado?"*, que nasce `0` e é derrubada `-2` nas 3 lentes).
+* **Seguir / Focar & Escolha:** no caderno, o jogador pode clicar em **Seguir / ★ Seguindo** na hipótese ativa; no fim do 1º *Zóio no Zóio*, ele **escolhe** qual suspeita anotar primeiro (cristal gasto, sabotagem ou ambas).
+* **Reaproveitar evidência:** se já tiver o `frag_implante` do Depósito na bolsa, dá para revisar nas 3 lentes na oficina do Sr. Torno e derrubar *Sabotagem* sem garimpar de novo.
+* **Hipótese como trigger:** confirmar `hyp_olhou_olho` (`+3`) libera conversar com o Sr. Torno sobre o ex-aprendiz — ele revela que o nome dele era **Daro** e abre a hipótese falsa *"Outros Cogs também reagem assim?"* (descartada `-2` ao testar no Centro).
+
+### Apresentação do Kessel (1ª Interação) & Pastas/Cilindros
+* Na 1ª visita ao Balão-Lámen, **Kessel** está explicando para um **freguês jovem** recém-mudado como funcionam os cilindros e o escambo de comida: traz **2 porções de pasta nutritiva** + **1 Favor** e sai com **2 tigelas preparadas** (mistura das pastas verde, bege e doce). Ele apresenta a Resh como quem chamar se o cilindro der problema no Sul.
+* Nas visitas seguintes: *"Oi, Resh! Vai querer o de sempre pelo de sempre, ou finalmente vai inovar?!"* (gancho futuro para caldo especial com **cogumelo dourado** / ingredientes raros).
+* **Passarela das Estrelas:** removida do mapa central — acesso exclusivo por dentro do **Depósito**.
 
 ### Cena 3.3 · Fechamento do Ato 1 (Oficina / Passarela das Estrelas — Noite)
 * Resh volta com a própria tigela quase intocada, **matutando** sem parar:

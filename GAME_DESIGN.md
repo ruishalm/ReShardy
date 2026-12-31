@@ -11,7 +11,7 @@
 
 * **Fantasia Central:** Viver o cotidiano de uma reparadora de cristais e engenhocas numa cidade flutuante feita de balões e sucata — até que um único gesto impossível de um *Cog* acende sua curiosidade e a leva a desvendar o segredo silencioso dos 3 grandes dirigíveis acima das nuvens.
 * **Pilar 1 — Curiosidade Humana (Sem Herói Escolhido):** A Resh não investiga para "salvar o mundo"; ela investiga porque é curiosa, observadora, teimosa e se importa com os *Cogs*.
-* **Pilar 2 — Investigação Empírica (Sem Dica Automática):** Ao contrário de apertar um botão automático, a investigação segue 3 etapas reais: **Suposição (1–3 hipóteses)** → **Teste** (comparar peças no Depósito/outros Cogs) → **Confirmação** (com as 3 lentes). *(A antiga bancada 3D de [`prototype/index.html`](./prototype/index.html) foi descartada do loop principal da Visual Novel.)*
+* **Pilar 2 — Investigação Empírica (Medidor de Hipóteses):** Em vez de dica automática, cada hipótese vive no caderno da Resh com um **medidor de evidências** (`−2` a `+2/+3`): achados que **comprovam (`+`)** empurram até *Confirmada*, e achados que **reprovam (`−`)** riscam a hipótese como *Descartada*. O jogador pode **focar/seguir** uma hipótese ativa no caderno, **escolher** quais suspeitas anotar, **reaproveitar evidências** já na bolsa (`frag_implante`) e destravar **triggers de história** ao confirmar ou descartar uma hipótese (ex.: confirmar *Zóio no Zóio* libera saber com o Sr. Torno que o Cog era **Daro** e abre uma hipótese falsa sobre outros Cogs). O jogo deve misturar **hipóteses cotidianas de ofício** (*modo de trabalho* da Resh: "esse tanque/cilindro tá com a válvula empenada?", "esse lote veio trincado?"), **hipóteses erradas / pistas falsas** e as **hipóteses do mistério**. *(A antiga bancada 3D de [`prototype/index.html`](./prototype/index.html) foi descartada do loop principal da Visual Novel.)*
 * **Pilar 3 — Estética Aquarela & Nanquim:** Estilo próximo a *Final Fantasy* clássico em **aquarela com manchas** (dissolvendo o horizonte das nuvens) e **contornos de nanquim**.
 
 ---
@@ -78,8 +78,10 @@ Baseado na regra de que cada etapa só exige o que já está visível para o jog
 
 * **Ato 1 — Dias Normais (Dias 1 a 3):**
   * O jogador aprende a bancada, o escambo, os bicicletópteros e repete o ritual das **2 tigelas** — internalizando que *Cogs* têm **zero reação humana**.
-* **O Incidente — O Olhar:**
-  * Ao receber a segunda tigela, um *Cog* **olha diretamente para a Resh**. Sem música dramática, só o choque silencioso que desperta a curiosidade dela.
+* **O Incidente — Zóio no Zóio (Cadeia de Gatilhos + CG 3-Quadros):**
+  * A 1ª entrega de tigela é normal (VN padrão, `Cog: "..."`) e rasga a barra da roupa da Resh numa rebarba da passarela.
+  * Levar o rasgo para a **Mina** costurar dispara a fala sobre o **ex-aprendiz do Sr. Torno** e arma o **Zóio no Zóio** (o evento de costura se fecha para não repetir).
+  * Na entrega seguinte, roda a sequência épica de 3 CGs (`entrega` → `cabisbaixo` → `olho firme` → `cabisbaixo`) + fala final da Resh, abrindo a hipótese no caderno. Depois disso, o evento entra em cooldown (**mínimo de 1 entrega normal** + sorteio de **1 a 3 entregas**) antes de poder repetir e somar evidência `+1` no medidor.
 * **Ato 2 — Investigação por Curiosidade:**
   * Seguir o *Cog* pelas passarelas, inspecionar implantes com as **3 lentes** em campo, analisar sucata dos Machinomantes e descobrir que cristais desgastados no cérebro deixam fragmentos humanos vazarem.
 * **Ato 3 — A Verdade Lá de Cima:**

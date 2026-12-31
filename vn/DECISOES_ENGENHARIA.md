@@ -7,8 +7,8 @@ Estado unificado em `vn/` a partir da sessão Muse `2026-12-30`.
   - `assets/ui/moldura-9slice.webp` aplicada via `border-image` 9-slice (`244 / 72px stretch`) sobre `pergaminho.webp`, com cantos fixos (`canto-tubos.webp`) e bordas esticando responsivamente.
   - **Carga Social** (5 tubos de nixie): renderizada por código (`.nixie-tube.on`, brilho e flicker em CSS) acompanhada das engrenagens (`engrenagem.webp`) girando via CSS.
   - **Alerta e Tensão**: sempre visíveis no topo da caixa de diálogo, usando `gauge.webp` (verde/amarelo/vermelho) e ponteiro em código (`needleAngle`: `-105deg` a `+105deg`, leitura pela posição mesmo sem cor).
-- **Caixa de diálogo em camadas**: texto embaixo → moldura 9-slice → instrumentos/botões por cima. No modo de exploração (`console-only`), a caixa recolhe para não cobrir o cenário.
-- **Hotspots de mapa e distritos**: pinos mantidos acima da faixa inferior da caixa de diálogo (`y <= 62%`) e botão `"Voltar ao Mapa"` no canto superior esquerdo (`x: 8%, y: 6%`) para não colidir com a moldura nem com o saquinho/livrinho no canto inferior direito.
+- **Caixa de diálogo em camadas**: texto embaixo → moldura 9-slice → instrumentos/botões por cima. Contêiner externo com `pointer-events: none` (interativos com `pointer-events: auto`) para a borda transparente não interceptar cliques.
+- **Palco `16:9` e HUD de exploração nas bordas**: `#scene-layer` é travado em `16:9` (sem `object-fit: cover` nem `bgDrift` zoom) para nunca cortar ou deslocar a arte. No modo exploração (`#stage.exploring` / `#dialogue-box.console-only`), **não há barra inferior**: nome do local + dia/período ficam no **topo centralizado**, **Carga Social** no **canto superior direito** (ao lado de Menu), **Alerta/Tensão** na **lateral esquerda** e **Saquinho/Livrinho** na **lateral direita**, deixando 100% da pintura e dos pinos originais de `data/world.js` livres. A **Passarela das Estrelas** fica dentro do **Depósito** (fora do mapa central).
 
 ## Livrinho (Caderno da Resh) & Inventário
 - **Navegação**: abas **Mapa**, **Hipóteses** e **Inventários** integradas à borda do caderno (`livrinho-aberto.webp`), sem post-it liso.
@@ -21,7 +21,10 @@ Estado unificado em `vn/` a partir da sessão Muse `2026-12-30`.
 
 ## Sistema & Persistência
 - **Save/Load/Reset**: centralizados no menu de pausa (`ESC` no desktop, botão discreto `#btn-menu` no mobile), persistidos em `localStorage` (`reshardy_vn_save_v1`).
-- **Dados**: `data/world.js` (8 distritos, 10 retratos, hotspots e luzes noturnas) e `data/story_act1.js` (39 cenas, efeitos de Carga Social, Favores, Ferramentas, Alerta, Tensão, Hipóteses e flags diárias).
+- **Camada CG (`#cg-layer`)**: cenas dramáticas de tela cheia (como o *Zóio no Zóio* em 3 quadros: `zoio-entrega.webp` → `zoio-cabisbaixo.webp` → `zoio-olho-firme.webp` com vinheta `.cg-stare` → `zoio-cabisbaixo.webp`) usam um contêiner dedicado dentro de `#scene-layer` com pré-carregamento no boot para trocas instantâneas sem flicker.
+- **Medidor de Hipóteses + Seguir/Triggers**: cada hipótese guarda `kind` (`oficio` | `misterio`), `score`, `confirmAt`, `discardAt` e lista de `evidences` (`+`/`−` sem duplicar por `evId`). Jogador pode marcar uma hipótese ativa (`focusedHypId`, botão **Seguir / ★ Seguindo**), escolher quais suspeitas anotar no fim do 1º *Zóio no Zóio*, reaproveitar `frag_implante` na bancada e destravar cenas via `hypConfirmed` / `hypDiscarded` / `hypNotResolved` (ex.: confirmar `hyp_olhou_olho` → Sr. Torno revela **Daro** → abre hipótese falsa `hyp_outros_cogs`).
+- **Cadeia do Zóio no Zóio**: `cog_entrega_normal` (VN padrão + rasgo na roupa) → `centro_mina_costura` (fecha após concluir e seta `zoioArmed`) → `evento_zoio_1..5` (CGs + cooldown `zoioWait = 1..3`) → `evento_zoio_repeat_1..5` (reforça `hyp_olhou_olho` em `+1`).
+- **Dados**: `data/world.js` (8 distritos, 10 retratos, hotspots e luzes noturnas) e `data/story_act1.js` (cenas do Ato 1, CGs, medidor de hipóteses, efeitos de Carga Social, Favores, Ferramentas, Alerta, Tensão e flags diárias).
 
 ## Pendências Conhecidas (Arte / Próximos Passos)
 - **Sketches do Mapa**: `vn-muse/sketches/` tem `sketch-centro-simples.webp` (aprovado) e `sketch-leste-simples.webp` (precisa refazer com palitinhos). Quando os 8 `.webp` estiverem prontos no padrão simples, trocar `assets/sketches/${sk.id}.svg` por `.webp` em `vn/engine.js`.
