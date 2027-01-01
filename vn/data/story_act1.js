@@ -49,7 +49,7 @@ window.KORBIA_SCENES = {
         note: "Os cristais do lote tão quase opacos. Será que trincaram no transporte? Examinar com as 3 lentes na oficina."
       }
     },
-    text: "Bom dia, menina. Chegou um cilindro de pasta entupido do Sul, uma válvula do Rebit e uns cristais quase opacos. Faz o teu corre pela cidade — só não gasta toda a tua carga social antes da noite — gente demais cansa mais que caldeira.",
+    text: "Bom dia, menina. Chegou um cilindro de pasta entupido do Sul, uma válvula do Rebit e uns cristais quase opacos. Faz o teu corre pela cidade, só não gasta toda a tua carga social antes da noite. Gente demais cansa mais que caldeira.",
     choices: [
       { label: "Começar a explorar Korbia pelo Mapa", next: null, gotoDistrict: "mapa" },
       { label: "Já conversar com o Sr. Torno na oficina", next: "leste_torno" }
@@ -77,7 +77,7 @@ window.KORBIA_SCENES = {
       const order = window.VN.getDailyOrder();
       return [
         {
-          label: `Entregar ${order.name} pro Sr. Torno (encomenda do dia)`,
+          label: `Entregar ${order.name} pro Sr. Torno`,
           cost: `-1 ${order.name} · +2 Favores`,
           requires: { bag: order.id, flagNot: "entregouPecaHoje" },
           effects: { removeBag: { id: order.id, qty: 1 }, favors: 2, setFlag: "entregouPecaHoje" },
@@ -146,7 +146,7 @@ window.KORBIA_SCENES = {
           cost: "Grátis",
           next: "leste_torno_papo"
         },
-        { label: "Voltar ao distrito", next: null }
+        { label: "Encerrar papo", next: null }
       ];
     }
   },
@@ -236,13 +236,13 @@ window.KORBIA_SCENES = {
         next: "leste_rebit_ajudou"
       },
       {
-        label: "Consertar e calibrar minhas ferramentas (volta para 100%)",
+        label: "Consertar e calibrar minhas ferramentas",
         cost: "-1 Favor",
         requires: { favors: 1, toolsBelow: 100 },
         effects: { favors: -1, setTools: 100 },
         next: "leste_rebit_consertou"
       },
-      { label: "Sair da caldeiraria", next: null }
+      { label: "Encerrar papo", next: null }
     ]
   },
 
@@ -292,7 +292,7 @@ window.KORBIA_SCENES = {
         cost: "Grátis",
         next: "oeste_coletores_papo"
       },
-      { label: "Voltar ao Ancoradouro", next: null }
+      { label: "Encerrar papo", next: null }
     ]
   },
 
@@ -316,7 +316,7 @@ window.KORBIA_SCENES = {
         cost: "Grátis",
         next: "oeste_casa_coletores_voo"
       },
-      { label: "Voltar pra Doca", next: "oeste_coletores" }
+      { label: "Voltar pra Doca", next: null }
     ]
   },
 
@@ -365,6 +365,9 @@ window.KORBIA_SCENES = {
     portrait: "velho_doido",
     pos: "right",
     text: () => {
+      if (!window.VN.state.flags.metVelho) {
+        return "Hein?! Quem tá aí? Não é o vento, não... o vento não usa bota!";
+      }
       const visits = window.VN.state.flags.bibliotecaVisits || 0;
       const stories = [
         "Entra, moça! Cuidado com os pergaminhos! Sabia que no começo existiam três grandes nações guerreando lá embaixo, e uns piratas mantinham a paz nessa área neutra antes de tudo subir?",
@@ -374,9 +377,15 @@ window.KORBIA_SCENES = {
       ];
       return stories[visits % stories.length];
     },
-    effects: { incFlag: "bibliotecaVisits" },
-    choices: [
-      { label: "Ouvir outro trecho dos pergaminhos", cost: "Grátis", next: "oeste_velho_doido" },
+    // Primeira visita: sem menu. A apresentação do velho é obrigatória
+    // (next abaixo); os trechos de lore viram opção depois dela.
+    // O contador de trechos avança só no "Ouvir outro trecho" — antes ele
+    // avançava ao entrar na cena e pulava o trecho de boas-vindas.
+    next: "oeste_velho_intro_1",
+    choices: () => {
+      if (!window.VN.state.flags.metVelho) return [];
+      return [
+      { label: "Ouvir outro trecho dos pergaminhos", cost: "Grátis", effects: { incFlag: "bibliotecaVisits" }, next: "oeste_velho_doido" },
       {
         label: "Pedir um trapo de pergaminho pra guardar",
         cost: "Grátis · +1 Trapo de Pergaminho",
@@ -407,8 +416,40 @@ window.KORBIA_SCENES = {
         effects: { setFlag: "velhoViuDiapasao" },
         next: "oeste_velho_diapasao"
       },
-      { label: "Sair da biblioteca", next: null }
-    ]
+      { label: "Encerrar papo", next: null }
+      ];
+    }
+  },
+
+  oeste_velho_intro_1: {
+    district: "oeste",
+    bg: "../referencias/31_lugar_biblioteca_velho_doido.jpg",
+    speaker: "Velho Guardião da História",
+    portrait: "velho_doido",
+    pos: "right",
+    text: "Ora ora ora, para tudo! Faz anos que ninguém atravessa essa porta sem ser o vento! Deixa eu ajeitar os óculos... uma moça de verdade, de três lentes na testa e pressa no olhar!",
+    next: "oeste_velho_intro_2"
+  },
+
+  oeste_velho_intro_2: {
+    district: "oeste",
+    bg: "../referencias/31_lugar_biblioteca_velho_doido.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Reshardy, faz-tudo do Leste. O pessoal do Ancoradouro fala do senhor como quem fala de um museu que respira: o Guardião da História.",
+    next: "oeste_velho_intro_3"
+  },
+
+  oeste_velho_intro_3: {
+    district: "oeste",
+    bg: "../referencias/31_lugar_biblioteca_velho_doido.jpg",
+    speaker: "Velho Guardião da História",
+    portrait: "velho_doido",
+    pos: "right",
+    effects: { setFlag: "metVelho" },
+    text: "Guardião, sim, e com muito orgulho! O que Korbia esqueceu, eu guardei: tá tudo nesses pergaminhos, nas margens e nas entrelinhas. Senta aqui, moça. Quer ouvir de onde veio essa cidade toda?",
+    next: "oeste_velho_doido"
   },
 
   oeste_velho_cog: {
@@ -453,42 +494,63 @@ window.KORBIA_SCENES = {
       }
       return "Oi, Resh! Vai querer o de sempre pelo de sempre, ou finalmente vai inovar?!";
     },
-    choices: [
-      {
-        label: "Ouvir a conversa com o freguês jovem",
-        cost: "Grátis",
-        requires: { flagNot: "metKessel" },
-        next: "centro_kessel_intro_1"
-      },
-      {
-        label: "O de sempre pelo de sempre (2 porções de pasta + 1 Favor → 2 tigelas preparadas)",
-        cost: "-1 Favor · +2 Carga Social · +1 Tigela pro Cog",
-        requires: { flag: "metKessel", favors: 1, bagNot: "tigela_cog" },
-        effects: { favors: -1, battery: 2, setFlag: "comeuHoje", removeBag: { id: "pasta_nutritiva", qty: 1 }, addBag: { id: "tigela_cog", name: "Tigela de Lámen Quente", qty: 1 } },
-        next: "centro_kessel_comprou"
-      },
-      {
-        label: "Inovar hoje! Entregar Cogumelo Dourado pro Kessel fazer um caldo especial",
-        cost: "-1 Cogumelo Dourado · +3 Carga Social · Mata a fome",
-        requires: { flag: "metKessel", bag: "cogumelo_dourado" },
-        effects: { removeBag: { id: "cogumelo_dourado", qty: 1 }, battery: 3, setFlag: "comeuHoje" },
-        next: () => window.VN.state.flags.pegou_cogumelo_pote ? "centro_kessel_especial_repeat" : "centro_kessel_especial_primeiro"
-      },
-      {
-        label: "Perguntar o que tem pra 'inovar'",
-        cost: "Grátis",
-        requires: { flag: "metKessel" },
-        effects: { setFlag: "kesselInovarHook" },
-        next: "centro_kessel_inovar"
-      },
-      {
-        label: "Só papear e ouvir as fofocas da praça",
-        cost: "Grátis",
-        requires: { flag: "metKessel" },
-        next: "centro_kessel_papo"
-      },
-      { label: "Sair do Balão-Lámen", next: null }
-    ]
+    // Primeira visita: sem menu. A conversa do Kessel com o garoto é obrigatória
+    // e entra direto pelo "Continuar" (next abaixo); o menu só existe depois
+    // que a Resh conhece o Kessel (flag metKessel, setada na intro).
+    next: "centro_kessel_intro_1",
+    choices: () => {
+      if (!window.VN.state.flags.metKessel) return [];
+      const list = [];
+      if (!window.VN.hasBag("tigela_cog")) {
+        if (window.VN.hasBag("pasta_nutritiva")) {
+          list.push({
+            label: "O de sempre pelo de sempre",
+            cost: "-1 Favor · -1 Pasta Nutritiva · +2 Carga Social · +1 Tigela pro Cog",
+            requires: { favors: 1, bag: "pasta_nutritiva", bagNot: "tigela_cog" },
+            effects: { favors: -1, battery: 2, setFlag: "comeuHoje", removeBag: { id: "pasta_nutritiva", qty: 1 }, addBag: { id: "tigela_cog", name: "Tigela de Lámen Quente", qty: 1 } },
+            next: "centro_kessel_comprou"
+          });
+        } else {
+          list.push({
+            label: "O de sempre pelo de sempre",
+            cost: "Falta sua pasta nutritiva",
+            next: "centro_kessel_sem_pasta"
+          });
+        }
+      }
+      list.push(
+        {
+          label: "Inovar hoje! Entregar Cogumelo Dourado pro Kessel fazer um caldo especial",
+          cost: "-1 Cogumelo Dourado · +3 Carga Social · Mata a fome",
+          requires: { bag: "cogumelo_dourado" },
+          effects: { removeBag: { id: "cogumelo_dourado", qty: 1 }, battery: 3, setFlag: "comeuHoje" },
+          next: () => window.VN.state.flags.pegou_cogumelo_pote ? "centro_kessel_especial_repeat" : "centro_kessel_especial_primeiro"
+        },
+        {
+          label: "Perguntar o que tem pra 'inovar'",
+          cost: "Grátis",
+          effects: { setFlag: "kesselInovarHook" },
+          next: "centro_kessel_inovar"
+        },
+        {
+          label: "Só papear e ouvir as fofocas da praça",
+          cost: "Grátis",
+          next: "centro_kessel_papo"
+        },
+        { label: "Encerrar papo", next: null }
+      );
+      return list;
+    }
+  },
+
+  centro_kessel_sem_pasta: {
+    district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
+    speaker: "Kessel",
+    portrait: "kessel",
+    pos: "right",
+    text: "Ué, Resh, cadê tua pasta? O de sempre funciona assim, esqueceu? Você carrega a pasta do dia no cilindro lá da tua casa, no Sul, traz pra cá, e eu junto com a pasta de todo mundo e faço aquele caldão. Aí é só 1 Favor pelas tigelas. Passa em casa, enche tua carga e volta aqui que eu deixo tudo no jeito!",
+    next: null
   },
 
   centro_kessel_intro_1: {
@@ -497,7 +559,7 @@ window.KORBIA_SCENES = {
     speaker: "Kessel",
     portrait: "kessel",
     pos: "right",
-    text: "...pois é, garoto: se o teu cilindro já tá ativo lá no Sul, você traz suas porções de pasta nutritiva pra mim e, por mais 1 Favor, eu te dou as tigelas preparadas! Eu junto o que todo mundo traz — pasta verde, bege, doce — e faço um caldo bem mais gostoso usando um pouco de cada!",
+    text: "...pois é, garoto: se o teu cilindro já tá ativo lá no Sul, você traz suas porções de pasta nutritiva pra mim e, por mais 1 Favor, eu te dou as tigelas preparadas! Eu junto o que todo mundo traz, pasta verde, bege, doce, e faço um caldo bem mais gostoso usando um pouco de cada!",
     next: "centro_kessel_intro_2"
   },
 
@@ -538,7 +600,7 @@ window.KORBIA_SCENES = {
     speaker: "Kessel",
     portrait: "kessel",
     pos: "right",
-    text: "Aha! Já tá cansada do caldo de sempre, né? Quando você descolar cogumelo dourado daqueles cilindros raros — ou qualquer coisa diferente — traz aqui que eu invento um prato especial pra você.",
+    text: "Aha! Já tá cansada do caldo de sempre, né? Quando você descolar cogumelo dourado daqueles cilindros raros, ou qualquer coisa diferente, traz aqui que eu invento um prato especial pra você.",
     next: null
   },
 
@@ -562,7 +624,7 @@ window.KORBIA_SCENES = {
     speaker: "Kessel",
     portrait: "kessel",
     pos: "right",
-    text: "Hoje sim saiu do de sempre! Caldo dourado quentinho na veia (+3 Carga Social). Volta sempre que descolar mais!",
+    text: "Hoje sim saiu do de sempre! Caldo dourado quentinho na veia. Volta sempre que descolar mais!",
     next: null
   },
 
@@ -613,7 +675,7 @@ window.KORBIA_SCENES = {
         requires: { flag: "minaCosturou" },
         next: "centro_mina_cogs"
       },
-      { label: "Voltar ao Cruzamento", next: null }
+      { label: "Encerrar papo", next: null }
     ]
   },
 
@@ -669,7 +731,7 @@ window.KORBIA_SCENES = {
         }
       },
       {
-        label: "Comparar o implante dele usando as 3 lentes (Teste de Hipótese)",
+        label: "Comparar o implante dele usando as 3 lentes",
         cost: "-1 Carga Social · -10% Ferramentas · +1 Alerta · +2 em Cristal desgastado",
         requires: { battery: 1, tools: 10, flag: "zoioNoZoio", flagNot: "confirmedCogCenter" },
         effects: {
@@ -720,7 +782,7 @@ window.KORBIA_SCENES = {
     speaker: "Cog",
     portrait: "cog",
     pos: "right",
-    text: "... (Ele segura a tigela sem mudar um único músculo do rosto, senta encostado numa corda e come em silêncio absoluto.)",
+    text: "...Ele segura a tigela sem mudar um único músculo do rosto. Senta encostado numa corda e come em silêncio absoluto.",
     next: () => (!window.VN.state.flags.roupaRasgou ? "cog_entrega_rasgou" : null)
   },
 
@@ -829,7 +891,7 @@ window.KORBIA_SCENES = {
             score: 0,
             confirmAt: 3,
             discardAt: -2,
-            note: "Será que alguém de baixo mexeu no implante dele com ferramentas? (Checar restos no Depósito.)"
+            note: "Será que alguém de baixo mexeu no implante dele com ferramentas? Vale checar os restos no Depósito."
           },
           focusHyp: "hyp_sabotagem"
         },
@@ -854,7 +916,7 @@ window.KORBIA_SCENES = {
             score: 0,
             confirmAt: 3,
             discardAt: -2,
-            note: "Será que alguém de baixo mexeu no implante dele com ferramentas? (Checar restos no Depósito.)"
+            note: "Será que alguém de baixo mexeu no implante dele com ferramentas? Vale checar os restos no Depósito."
           }
         },
         next: null
@@ -924,7 +986,7 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     portrait: "resh_seria",
     pos: "left",
-    text: "Puxo as 3 lentes rápido antes do Autômato virar a ponte: bingo! O cristal no implante dele tá praticamente opaco, sem quase nada de madrepérola — diferente dos outros Cogs! Mas senti o olhar frio da patrulha perto (+1 Alerta).",
+    text: "Puxo as 3 lentes rápido antes do Autômato virar a ponte: bingo! O cristal no implante dele tá praticamente opaco, sem quase nada de madrepérola — diferente dos outros Cogs! Mas senti o olhar frio da patrulha perto.",
     next: null
   },
 
@@ -943,7 +1005,7 @@ window.KORBIA_SCENES = {
         effects: { battery: -1, tools: -10, favors: 1, setFlag: "helpedVarekToday" },
         next: "norte_varek_ajudou"
       },
-      { label: "Voltar ao Setor Alto", next: null }
+      { label: "Encerrar papo", next: null }
     ]
   },
 
@@ -1018,10 +1080,10 @@ window.KORBIA_SCENES = {
     speaker: "Vizinha do Sul",
     portrait: "vizinha_sul",
     pos: "right",
-    text: "Resh, que bom que você passou! A vizinhança toda trouxe tubinhos de pasta — verde salgada, bege e doce — pra festa de casa nova e carregar o cilindro biológico do jovem que acabou de se mudar, mas o tubinho de pasta bege tá pingando na válvula!",
+    text: "Resh, que bom que você passou! A vizinhança toda trouxe tubinhos de pasta verde salgada, bege e doce pra festa de casa nova e carregar o cilindro biológico do jovem que acabou de se mudar, mas o tubinho de pasta bege tá pingando na válvula!",
     choices: [
       {
-        label: "Consertar a válvula do cilindro (bico de faz-tudo)",
+        label: "Consertar a válvula do cilindro",
         cost: "-1 Carga Social · -10% Ferramentas · +2 Favores",
         requires: { battery: 1, tools: 10, flagNot: "helpedSulToday" },
         effects: { battery: -1, tools: -10, favors: 2, setFlags: ["helpedSulToday", "ajudouSulUmaVez"], advancePeriod: true },
@@ -1104,7 +1166,7 @@ window.KORBIA_SCENES = {
           cost: "Grátis",
           next: "deposito_orin_papo"
         },
-        { label: "Voltar ao Depósito", next: null }
+        { label: "Encerrar papo", next: null }
       ];
     }
   },
@@ -1262,7 +1324,7 @@ window.KORBIA_SCENES = {
       if (window.VN.state.flags.garimpouHoje) {
         return "Já revirei bem essa bancada hoje. Amanhã quando a rede despejar sucata nova eu volto pra dar outra olhada.";
       }
-      return "Pilhas enormes de engrenagens, cilindros rachados e restos vindos das redes. Sempre aparece peça boa — ou alguma esquisitice esquecida — sem Autômato fungando no cangote.";
+      return "Pilhas enormes de engrenagens, cilindros rachados e restos vindos das redes. Sempre aparece peça boa, ou alguma esquisitice esquecida, sem Autômato fungando no cangote.";
     },
     choices: () => {
       const f = window.VN.state.flags;
@@ -1325,7 +1387,7 @@ window.KORBIA_SCENES = {
           next: "deposito_garimpo_peca"
         });
       }
-      list.push({ label: "Voltar ao Depósito", next: null });
+      list.push({ label: "Voltar ao Depósito", gotoDistrict: "deposito" });
       return list;
     }
   },
@@ -1387,7 +1449,7 @@ window.KORBIA_SCENES = {
       if (s.periodIndex === 2 || s.battery === 0) {
         return "Meu cantinho no casco do Sul. A lamparina tá baixa e a cama de retalhos tá chamando — já deu por hoje, ou ainda quero ajeitar alguma coisa?";
       }
-      return "Meu cantinho no casco do Sul. A cama de retalhos num canto, a escotilha aberta pros balões e meus cilindros de água e pasta na prateleira. Bom respirar um segundo longe da barulheira das passarelas.";
+      return "Empurro a porta do casco e o barulho de Korbia fica lá fora. Aqui dentro é só o rangido baixinho da minha casa balançando nas nuvens, sem ninguém puxando minha manga, sem ninguém chamando meu nome. Respiro fundo: cheguei.";
     },
     choices: [
       {
@@ -1422,7 +1484,7 @@ window.KORBIA_SCENES = {
         },
         next: "sul_casa_comeu_pasta"
       },
-      { label: "Sair de casa", next: null }
+      { label: "Sair de casa", gotoDistrict: "sul" }
     ]
   },
 
@@ -1432,7 +1494,7 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     portrait: "resh",
     pos: "left",
-    text: "Apoio os cotovelos na borda de latão da escotilha e fico só escutando o vento passar pelos balões lá fora. Cinco minutos sem ninguém puxando minha manga já devolvem um pouco do fôlego (+1 Carga Social).",
+    text: "Apoio os cotovelos na borda de latão da escotilha e fico só escutando o vento passar pelos balões lá fora. Cinco minutos sem ninguém puxando minha manga já devolvem um pouco do fôlego.",
     next: "sul_casa_resh"
   },
 

@@ -11,9 +11,8 @@
     alert: 0,
     tension: 0,
     trustColetores: 0,
-    bag: [
-      { id: "pasta_doce", name: "Porção de Pasta Doce", qty: 1 }
-    ],
+    bag: [],
+    interior: null,
     hypotheses: [],
     focusedHypId: null,
     flags: {},
@@ -261,7 +260,7 @@
       return { ok: false, reason: `Precisa ${req.favors} Favor(es)` };
     }
     if (req.tools && state.tools < req.tools) {
-      return { ok: false, reason: "Ferramentas gastas (conserte no Rebit)" };
+      return { ok: false, reason: "Ferramentas gastas · conserte no Rebit" };
     }
     if (req.bagNot && hasBag(req.bagNot)) {
       return {
@@ -343,6 +342,7 @@
   let typeTimer = null;
   let fullText = "";
   let isTyping = false;
+  let typeDoneCallback = null;
 
   function stopTyping(onDone) {
     if (typeTimer) {
@@ -352,7 +352,9 @@
     if (isTyping) {
       isTyping = false;
       els.dialogueText.textContent = fullText;
-      if (onDone) onDone();
+      const cb = onDone || typeDoneCallback;
+      typeDoneCallback = null;
+      if (cb) cb();
     }
   }
 
@@ -360,6 +362,7 @@
     if (typeTimer) clearInterval(typeTimer);
     fullText = text;
     isTyping = true;
+    typeDoneCallback = onDone || null;
     els.dialogueText.textContent = "";
     let idx = 0;
     typeTimer = setInterval(() => {
@@ -371,6 +374,15 @@
       }
     }, 18);
   }
+
+  // Clique em qualquer parte da caixa de diálogo ou do palco durante a
+  // digitação: completa a frase na hora, sem avançar. O avanço continua
+  // sendo pelo Continuar/escolhas, depois do texto completo.
+  const completeTypingOnClick = () => {
+    if (isTyping) stopTyping();
+  };
+  els.dialogueBox.addEventListener("click", completeTypingOnClick);
+  els.stage.addEventListener("click", completeTypingOnClick);
 
   // Ambient Canvas 2D Particles (dust motes / steam / spores)
   function initParticles() {
@@ -503,14 +515,35 @@
   }
 
   function renderDistrict(districtId) {
+    state.interior = null;
+    renderExploration(window.KORBIA_WORLD.districts[districtId], districtId, false);
+  }
+
+  function renderInterior(interiorId) {
+    const interior = window.KORBIA_WORLD.interiors && window.KORBIA_WORLD.interiors[interiorId];
+    if (!interior) {
+      renderDistrict(state.district);
+      return;
+    }
+    state.interior = interiorId;
+    state.district = interior.district;
+    renderExploration({
+      name: interior.name,
+      bg: interior.bg,
+      lights: (window.KORBIA_WORLD.interiorLights && window.KORBIA_WORLD.interiorLights[interior.bg]) || [],
+      hotspots: interior.hotspots
+    }, null, true);
+  }
+
+  function renderExploration(dist, districtId, isInteriorPlace) {
     stopTyping();
-    state.district = districtId;
+    if (!isInteriorPlace) state.district = districtId;
     state.currentScene = null;
-    const dist = window.KORBIA_WORLD.districts[districtId];
     setSceneBg(dist.bg);
 
     els.roomProps.innerHTML = "";
-    renderNightLights(dist.lights, { alwaysLit: districtId === "estrelas", isInterior: false });
+    if (isInteriorPlace) renderRoomProps(dist.bg);
+    renderNightLights(dist.lights, { alwaysLit: districtId === "estrelas", isInterior: Boolean(isInteriorPlace) });
 
     // Interactive SVG glow/steam zones (name appears only on hover) + rectangular nav button
     els.hotspotsLayer.innerHTML = "";
@@ -540,6 +573,7 @@
 
     const triggerHotspot = (hs) => {
       if (hs.action.type === "goto") renderDistrict(hs.action.district);
+      else if (hs.action.type === "interior") renderInterior(hs.action.interior);
       else if (hs.action.type === "scene") startScene(hs.action.sceneId);
     };
 
@@ -659,7 +693,11 @@
 
   function startScene(sceneId) {
     if (!sceneId) {
-      renderDistrict(state.district);
+      // Fim de interação: se a Resh está dentro de um lugar, volta pra tela
+      // do lugar (interior), não pra rua. Sair do lugar é pelo hotspot de
+      // saída do interior.
+      if (state.interior) renderInterior(state.interior);
+      else renderDistrict(state.district);
       return;
     }
     const scene = window.KORBIA_SCENES[sceneId];
@@ -1466,6 +1504,7 @@
     hasBag,
     getDailyOrder,
     renderDistrict,
+    renderInterior,
     startScene,
     setPeriod: (i) => {
       state.periodIndex = Math.max(0, Math.min(2, i));
