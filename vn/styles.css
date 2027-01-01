@@ -545,7 +545,8 @@ body {
 
 /* Exploration mode (Mapa / Distritos): NO bottom bar — 100% of the 16:9
    artwork stays open, and instruments sit neatly around the screen edges:
-   location name top-center, Carga Social top-right, Alerta/Tensão left,
+   location name top-center, Carga Social top-right, Alerta/Tensão in their
+   rail corner at the top-left (never floating down the side of the art),
    Saquinho/Livrinho right. */
 #stage.exploring {
   padding-bottom: 0;
@@ -604,8 +605,8 @@ body {
   z-index: 25; pointer-events: auto;
 }
 #dialogue-box.console-only .risk-gauges {
-  position: fixed; left: 16px; top: 50%; transform: translateY(-50%);
-  flex-direction: column; gap: 22px;
+  position: fixed; left: 16px; top: 12px;
+  flex-direction: row; gap: 10px;
   z-index: 25; pointer-events: auto;
 }
 #dialogue-box.console-only .gauge,
@@ -1117,7 +1118,7 @@ body {
   #hud-focus-pill { max-width: 82vw; font-size: 11px; padding: 3px 10px; }
   #hud-focus-pill.exploring { top: 76px; }
   #dialogue-box.console-only .nixie-rack { top: 48px; right: 10px; }
-  #dialogue-box.console-only .risk-gauges { left: 8px; top: auto; bottom: 16px; transform: none; flex-direction: row; gap: 8px; }
+  #dialogue-box.console-only .risk-gauges { left: 8px; top: 8px; bottom: auto; transform: none; flex-direction: row; gap: 8px; }
   #dialogue-box.console-only .gauge,
   #dialogue-box.console-only .gauge-dial { width: 48px; height: 48px; }
   #dialogue-box.console-only #btn-pouch { right: 12px; top: auto; bottom: 78px; transform: none; width: 48px; height: 46px; }
