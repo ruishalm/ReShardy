@@ -4,7 +4,7 @@ window.KORBIA_SCENES = {
     bg: "../referencias/07_tres_grandes_dirigiveis_elite.jpg",
     speaker: "Korbia",
     portrait: null,
-    text: "Acima de um oceano eterno de nuvens, milhares de balões remendados e cascos de antigos dirigíveis se amarram uns aos outros em cordas e passarelas. Essa é Korbia — uma cidade que aprendeu a viver pendurada no céu. E bem lá no alto, acima de tudo, flutuam mudos os 3 Colossos.",
+    text: "Acima de um oceano eterno de nuvens, milhares de balões remendados e cascos de antigos dirigíveis se amarram uns aos outros em cordas e passarelas. Essa é Korbia, uma cidade que aprendeu a viver pendurada no céu. E bem lá no alto, acima de tudo, flutuam mudos os 3 Colossos.",
     next: "abertura_2"
   },
   abertura_2: {
@@ -12,7 +12,7 @@ window.KORBIA_SCENES = {
     bg: "../referencias/21_distrito_sul_cogumelos_dourados.jpg",
     speaker: "Korbia",
     portrait: null,
-    text: "Entre vapores de caldeira, cilindros de pasta nutritiva e lanternas acesas ao cair da noite, os Cogs atravessam as pontes em silêncio absoluto — ninguém espera resposta nem olhar de volta. Nessa rotina quente e barulhenta vive Reshardy, a faz-tudo das 3 lentes.",
+    text: "Entre vapores de caldeira, cilindros de pasta nutritiva e lanternas acesas ao cair da noite, os Cogs atravessam as pontes em silêncio absoluto. Ninguém espera resposta deles, nem olhar de volta. Nessa rotina quente e barulhenta vive Reshardy, a faz-tudo que Korbia chama quando alguma coisa quebra.",
     next: "intro_1"
   },
   intro_1: {
@@ -754,7 +754,7 @@ window.KORBIA_SCENES = {
       }
       const s = window.VN.state;
       if (s.flags.zoioArmed && !s.flags.zoioNoZoio) {
-        return "Um Cog de casaco remendado e implante de 1/4 do crânio bem gasto se aproxima devagar pela passarela...";
+        return "Um Cog de casaco remendado se aproxima devagar pela passarela. Aquele casaco... eu conheço aquele remendo.";
       }
       return "Você segura a segunda tigela quente de lámen enquanto um Cog passa carregando um caixote nos braços.";
     },
@@ -816,7 +816,7 @@ window.KORBIA_SCENES = {
     portrait: "resh",
     pos: "left",
     effects: { removeBag: { id: "tigela_cog", qty: 1 }, incFlag: "cogBowlsDelivered", decFlag: "zoioWait", advancePeriod: true },
-    text: "Toma, pega algo melhor pra comer — todos merecem! Se eu um dia terminar assim, que ao menos continue comendo bem!",
+    text: "Toma. Algo melhor pra comer, que todo mundo merece.",
     next: "cog_entrega_normal_2"
   },
 
@@ -826,6 +826,16 @@ window.KORBIA_SCENES = {
     portrait: "cog",
     pos: "right",
     text: "...Ele segura a tigela sem mudar um único músculo do rosto. Senta encostado numa corda e come em silêncio absoluto.",
+    next: "cog_entrega_normal_3"
+  },
+
+  cog_entrega_normal_3: {
+    district: "centro",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    solo: true,
+    text: "Se um dia eu terminar assim... que ao menos eu continue comendo bem.",
     next: () => (!window.VN.state.flags.roupaRasgou ? "cog_entrega_rasgou" : null)
   },
 
@@ -884,7 +894,7 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     portrait: "resh",
     pos: "left",
-    text: "Observei e chamei de perto três outros Cogs na passarela. Nenhum piscou diferente, nenhum mudou o passo — olhar 100% vazio. Não é algo geral... foi só o Daro mesmo.",
+    text: "Observei e chamei de perto três outros Cogs na passarela. Nenhum piscou diferente, nenhum mudou o passo. Olhar completamente vazio, igual ao de sempre. Não é algo geral... foi só o Daro mesmo.",
     next: null
   },
 
@@ -907,7 +917,7 @@ window.KORBIA_SCENES = {
       focusHyp: "hyp_olhou_olho",
       unlockGauges: true
     },
-    text: "Foi coisa da minha cabeça ou ele realmente me olhou nos olhos?! Que suspeita eu anoto no caderno pra investigar primeiro?",
+    text: "Foi coisa da minha cabeça ou ele realmente me olhou nos olhos?! Não. Eu vi. Preciso anotar isso antes que eu mesma me convença de que sonhei.",
     choices: [
       {
         label: "Anotar: o cristal do implante dele tá desgastado",
@@ -992,10 +1002,10 @@ window.KORBIA_SCENES = {
 
   evento_zoio_repeat_3: {
     district: "centro",
-    speaker: "Narrador",
+    speaker: "Reshardy",
     cg: "assets/cg/zoio-olho-firme.webp",
     cgEffect: "stare",
-    text: "De novo. Por um segundo longo demais, os olhos dele acendem e atravessam os seus — firmes, humanos, vivos.",
+    text: "De novo. Ele parou no meio do passo e olhou pra mim. Um segundo só, mas longo demais pra ser o vazio de sempre. Ou eu quero tanto que seja verdade que tô vendo coisa?",
     next: "evento_zoio_repeat_4"
   },
 
@@ -1030,7 +1040,7 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     portrait: "resh_seria",
     pos: "left",
-    text: "Puxo as 3 lentes rápido antes do Autômato virar a ponte: bingo! O cristal no implante dele tá praticamente opaco, sem quase nada de madrepérola — diferente dos outros Cogs! Mas senti o olhar frio da patrulha perto.",
+    text: "Puxo as 3 lentes rápido antes do Autômato virar a ponte: bingo! O cristal no implante dele tá praticamente opaco, quase sem madrepérola nenhuma. Diferente dos outros Cogs. Mas senti o olhar frio da patrulha perto, melhor não demorar.",
     next: null
   },
 
@@ -1068,7 +1078,7 @@ window.KORBIA_SCENES = {
     bg: "../referencias/20_distrito_norte_setor_alto.jpg",
     speaker: "Narrador",
     portrait: null,
-    text: "A figura sem cabeça avança pela ponte de cordas. O poste central no peito pulsa um azul frio enquanto os três braços e as pinças balançam no ritmo mecânico, envoltos pelas asas iridescentes.",
+    text: "Uma figura sem cabeça vem avançando pela ponte de cordas, e no peito dela pulsa um azul frio que não combina com nada vivo. Ela não olha pra mim. Rezo pra continuar assim.",
     choices: [
       {
         label: "Observar à distância em silêncio",
@@ -1104,7 +1114,7 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     portrait: "resh_tensa",
     pos: "left",
-    text: "Silêncio de gelar a espinha... nenhuma lanterna acesa, só teia de aranha e armários de ferro lacrados há anos. Na mesa tem um caderno empoeirado e um capacete velho de metal. Melhor recuar — o passo metálico do Autômato tá ecoando lá fora.",
+    text: "Silêncio de gelar a espinha. Nenhuma lanterna acesa, e o lugar tem cheiro de fechado há anos. Passo a mão numa mesa e ela volta cheia de poeira, menos num canto: alguém mexeu nesse caderno. Melhor recuar. O passo metálico do Autômato tá ecoando lá fora.",
     next: null
   },
 
@@ -1368,7 +1378,7 @@ window.KORBIA_SCENES = {
       if (window.VN.state.flags.garimpouHoje) {
         return "Já revirei bem essa bancada hoje. Amanhã quando a rede despejar sucata nova eu volto pra dar outra olhada.";
       }
-      return "Pilhas enormes de engrenagens, cilindros rachados e restos vindos das redes. Sempre aparece peça boa, ou alguma esquisitice esquecida, sem Autômato fungando no cangote.";
+      return "O garimpo do Depósito nunca repete o mesmo monte duas vezes: a rede despeja, e o que era lixo de alguém vira o conserto de outro. Sempre aparece peça boa, ou alguma esquisitice esquecida. E o melhor: sem Autômato fungando no cangote.";
     },
     choices: () => {
       const f = window.VN.state.flags;
@@ -1442,7 +1452,7 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     portrait: "resh_seria",
     pos: "left",
-    text: "Achei um soquete curvo de implante craniano! Não tem marca de arrombamento nenhum — é desgaste puro de fábrica. Já dá pra riscar sabotagem das minhas suspeitas.",
+    text: "Achei um soquete curvo de implante craniano! E não tem marca de arrombamento nenhum, é desgaste puro de fábrica. Já dá pra riscar sabotagem das minhas suspeitas.",
     next: null
   },
 
@@ -1465,7 +1475,7 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     cg: "assets/props/diapasao_mudo.webp",
     cgEffect: "prop",
-    text: "Que estranho... um diapasão de latão com um cristal madrepérola na base. Bati na mesa e não fez som nenhum — deve estar quebrado. Mesmo assim é lindo, vou guardar comigo.",
+    text: "Que estranho... um diapasão de latão com um cristal madrepérola na base. Bati na mesa e não fez som nenhum. Deve estar quebrado. Mesmo assim é lindo, vou guardar comigo.",
     next: null
   },
 
@@ -1477,7 +1487,7 @@ window.KORBIA_SCENES = {
     pos: "left",
     text: () => {
       const order = window.VN.getDailyOrder();
-      return `Garimpo rendeu! Achei 1 ${order.name} em bom estado — dá certinho pra encomenda do Sr. Torno hoje.`;
+      return `Garimpo rendeu! Achei 1 ${order.name} em bom estado, dá certinho pra encomenda do Sr. Torno hoje.`;
     },
     next: null
   },
@@ -1539,7 +1549,7 @@ window.KORBIA_SCENES = {
     portrait: "resh",
     pos: "left",
     text: "Apoio os cotovelos na borda de latão da escotilha e fico só escutando o vento passar pelos balões lá fora. Cinco minutos sem ninguém puxando minha manga já devolvem um pouco do fôlego.",
-    next: "sul_casa_resh"
+    next: null
   },
 
   sul_casa_cilindros: {
@@ -1548,8 +1558,8 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     portrait: "resh",
     pos: "left",
-    text: "Os dois cilindros de latão na prateleira tão firmes: água limpa no da esquerda, pasta nutritiva circulando no da direita. Encho minha carga do dia — só dura um dia, mas vou comer antes disso... ou trocar num caldão quente lá no Kessel.",
-    next: "sul_casa_resh"
+    text: "Pego minha pasta do dia nos cilindros, como sempre. Se sobrar fome, troco num caldão quente lá no Kessel.",
+    next: null
   },
 
   sul_casa_comeu_pasta: {
@@ -1558,8 +1568,8 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     portrait: "resh",
     pos: "left",
-    text: "Tiro a tampa do cilindro e mando a pasta nutritiva pra dentro. Mata a fome e segura o tranco, mas nem compara com o caldo quente do Kessel — só lá que dá um ânimo de verdade.",
-    next: "sul_casa_resh"
+    text: "Tiro a tampa do cilindro e mando a pasta nutritiva pra dentro. Mata a fome e segura o tranco, mas nem compara com o caldo quente do Kessel. Só lá que dá um ânimo de verdade.",
+    next: null
   },
 
   dormir_casa: {
@@ -1572,10 +1582,10 @@ window.KORBIA_SCENES = {
     text: () => {
       const f = window.VN.state.flags;
       if (!f.comeuHoje && window.VN.hasBag("pasta_nutritiva")) {
-        return "Resh come a pasta nutritiva da bolsa antes de dormir, tira as botas e o espartilho e se deita. Amanhã o corre por Korbia continua.";
+        return "Como a pasta nutritiva da bolsa antes de dormir, tiro as botas e o espartilho e me deito. Amanhã o corre por Korbia continua.";
       }
       if (!f.comeuHoje) {
-        return "Resh dá uma golada na pasta do cilindro do quarto antes de dormir, tira as botas e o espartilho e se deita. Amanhã o corre por Korbia continua.";
+        return "Dou uma golada na pasta antes de dormir, tiro as botas e o espartilho e me deito. Amanhã o corre por Korbia continua.";
       }
       return "Chego no meu casco no Sul, tiro as botas e o espartilho. Amanhã o corre por Korbia continua.";
     },
@@ -1605,7 +1615,7 @@ window.KORBIA_SCENES = {
     portrait: "resh_seria",
     pos: "left",
     effects: { setFlag: "ato1Fechado" },
-    text: "Não preguei o olho direito pensando naquele segundo de silêncio na ponte. Cheguei na oficina antes mesmo do Sr. Torno abrir a escotilha — ele olhou direto nos meus olhos. E eu preciso saber por quê.",
+    text: "Não preguei o olho direito pensando naquele segundo de silêncio na ponte. Cheguei na oficina antes mesmo do Sr. Torno abrir a escotilha. Ele olhou direto nos meus olhos. E eu preciso saber por quê.",
     next: "fechamento_ato1_2"
   },
 
@@ -1614,7 +1624,7 @@ window.KORBIA_SCENES = {
     bg: "../referencias/frame_oficina_aquarela.jpg",
     speaker: "Fim do Ato 1 · A Fissura",
     portrait: null,
-    text: "Resh baixa as três lentes na bancada, estudando em silêncio o brilho madrepérola de um cristal. A rotina de Korbia já não é mais a mesma — continue explorando, testando hipóteses no caderno e juntando pistas e quinquilharias até a chegada do Ato 2.",
+    text: "Na bancada da oficina, Resh estuda em silêncio o brilho madrepérola de um cristal, sem conseguir pensar em outra coisa. A rotina de Korbia já não é mais a mesma. E ela sabe que não vai conseguir fingir que é.",
     next: "acordar_dia"
   },
 
@@ -1627,7 +1637,7 @@ window.KORBIA_SCENES = {
       if (s.day >= 4 && !s.flags.zoioNoZoio) {
         return `Dia ${s.day} · Manhã. Ao abrir a porta da oficina, você toma um susto leve: um Cog parado na passarela de frente parece estar olhando na direção da sua janela antes de seguir andando. (Empurrãozinho: vale passar no Kessel e entregar a 2ª tigela hoje!)`;
       }
-      return `Dia ${s.day} · Manhã. Carga social recarregada (5/5). O cheiro de vapor e caldo quente já sobe pelas passarelas de Korbia.`;
+      return `Dia ${s.day} · Manhã. O cheiro de vapor e caldo quente já sobe pelas passarelas de Korbia.`;
     },
     next: null
   }
