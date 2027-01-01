@@ -361,7 +361,7 @@ body {
 #dialogue-box {
   position: absolute;
   bottom: calc(54px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-  left: 50%; transform: translateX(calc(-50% - 52px));
+  left: 50%; transform: translateX(-50%);
   width: min(980px, calc(100vw - 196px));
   border: 72px solid transparent;
   border-image: url("assets/ui/moldura-9slice.webp") 244 / 72px stretch;
@@ -372,8 +372,8 @@ body {
 }
 #dialogue-box.box-enter { animation: dialogueBoxRise 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes dialogueBoxRise {
-  from { opacity: 0; transform: translateX(calc(-50% - 52px)) translateY(18px); }
-  to { opacity: 1; transform: translateX(calc(-50% - 52px)) translateY(0); }
+  from { opacity: 0; transform: translateX(-50%) translateY(18px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 #dialogue-inner {
   margin: -46px -42px -42px;
@@ -1189,7 +1189,7 @@ body {
 @media (max-width: 720px) {
   #dialogue-box {
     width: calc(100vw - 100px);
-    transform: translateX(calc(-50% - 26px));
+    transform: translateX(-50%);
     bottom: calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     border-width: 42px; border-image-width: 42px;
   }
