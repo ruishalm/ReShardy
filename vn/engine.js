@@ -11,9 +11,7 @@
     alert: 0,
     tension: 0,
     trustColetores: 0,
-    bag: [
-      { id: "pasta_doce", name: "Porção de Pasta Doce", qty: 1 }
-    ],
+    bag: [],
     hypotheses: [],
     focusedHypId: null,
     flags: {},

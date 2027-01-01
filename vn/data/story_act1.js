@@ -453,42 +453,63 @@ window.KORBIA_SCENES = {
       }
       return "Oi, Resh! Vai querer o de sempre pelo de sempre, ou finalmente vai inovar?!";
     },
-    choices: [
-      {
-        label: "Ouvir a conversa com o freguês jovem",
-        cost: "Grátis",
-        requires: { flagNot: "metKessel" },
-        next: "centro_kessel_intro_1"
-      },
-      {
-        label: "O de sempre pelo de sempre (2 porções de pasta + 1 Favor → 2 tigelas preparadas)",
-        cost: "-1 Favor · +2 Carga Social · +1 Tigela pro Cog",
-        requires: { flag: "metKessel", favors: 1, bagNot: "tigela_cog" },
-        effects: { favors: -1, battery: 2, setFlag: "comeuHoje", removeBag: { id: "pasta_nutritiva", qty: 1 }, addBag: { id: "tigela_cog", name: "Tigela de Lámen Quente", qty: 1 } },
-        next: "centro_kessel_comprou"
-      },
-      {
-        label: "Inovar hoje! Entregar Cogumelo Dourado pro Kessel fazer um caldo especial",
-        cost: "-1 Cogumelo Dourado · +3 Carga Social · Mata a fome",
-        requires: { flag: "metKessel", bag: "cogumelo_dourado" },
-        effects: { removeBag: { id: "cogumelo_dourado", qty: 1 }, battery: 3, setFlag: "comeuHoje" },
-        next: () => window.VN.state.flags.pegou_cogumelo_pote ? "centro_kessel_especial_repeat" : "centro_kessel_especial_primeiro"
-      },
-      {
-        label: "Perguntar o que tem pra 'inovar'",
-        cost: "Grátis",
-        requires: { flag: "metKessel" },
-        effects: { setFlag: "kesselInovarHook" },
-        next: "centro_kessel_inovar"
-      },
-      {
-        label: "Só papear e ouvir as fofocas da praça",
-        cost: "Grátis",
-        requires: { flag: "metKessel" },
-        next: "centro_kessel_papo"
-      },
-      { label: "Sair do Balão-Lámen", next: null }
-    ]
+    // Primeira visita: sem menu. A conversa do Kessel com o garoto é obrigatória
+    // e entra direto pelo "Continuar" (next abaixo); o menu só existe depois
+    // que a Resh conhece o Kessel (flag metKessel, setada na intro).
+    next: "centro_kessel_intro_1",
+    choices: () => {
+      if (!window.VN.state.flags.metKessel) return [];
+      const list = [];
+      if (!window.VN.hasBag("tigela_cog")) {
+        if (window.VN.hasBag("pasta_nutritiva")) {
+          list.push({
+            label: "O de sempre pelo de sempre (2 porções de pasta + 1 Favor → 2 tigelas preparadas)",
+            cost: "-1 Favor · -1 Pasta Nutritiva · +2 Carga Social · +1 Tigela pro Cog",
+            requires: { favors: 1, bag: "pasta_nutritiva", bagNot: "tigela_cog" },
+            effects: { favors: -1, battery: 2, setFlag: "comeuHoje", removeBag: { id: "pasta_nutritiva", qty: 1 }, addBag: { id: "tigela_cog", name: "Tigela de Lámen Quente", qty: 1 } },
+            next: "centro_kessel_comprou"
+          });
+        } else {
+          list.push({
+            label: "O de sempre pelo de sempre (2 porções de pasta + 1 Favor → 2 tigelas preparadas)",
+            cost: "Falta sua pasta nutritiva",
+            next: "centro_kessel_sem_pasta"
+          });
+        }
+      }
+      list.push(
+        {
+          label: "Inovar hoje! Entregar Cogumelo Dourado pro Kessel fazer um caldo especial",
+          cost: "-1 Cogumelo Dourado · +3 Carga Social · Mata a fome",
+          requires: { bag: "cogumelo_dourado" },
+          effects: { removeBag: { id: "cogumelo_dourado", qty: 1 }, battery: 3, setFlag: "comeuHoje" },
+          next: () => window.VN.state.flags.pegou_cogumelo_pote ? "centro_kessel_especial_repeat" : "centro_kessel_especial_primeiro"
+        },
+        {
+          label: "Perguntar o que tem pra 'inovar'",
+          cost: "Grátis",
+          effects: { setFlag: "kesselInovarHook" },
+          next: "centro_kessel_inovar"
+        },
+        {
+          label: "Só papear e ouvir as fofocas da praça",
+          cost: "Grátis",
+          next: "centro_kessel_papo"
+        },
+        { label: "Sair do Balão-Lámen", next: null }
+      );
+      return list;
+    }
+  },
+
+  centro_kessel_sem_pasta: {
+    district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
+    speaker: "Kessel",
+    portrait: "kessel",
+    pos: "right",
+    text: "Ué, Resh, cadê tua pasta? O de sempre funciona assim, esqueceu? Você carrega a pasta do dia no cilindro lá da tua casa, no Sul, traz pra cá, e eu junto com a pasta de todo mundo e faço aquele caldão — aí é só 1 Favor pelas tigelas. Passa em casa, enche tua carga e volta aqui que eu deixo tudo no jeito!",
+    next: null
   },
 
   centro_kessel_intro_1: {
@@ -1387,7 +1408,7 @@ window.KORBIA_SCENES = {
       if (s.periodIndex === 2 || s.battery === 0) {
         return "Meu cantinho no casco do Sul. A lamparina tá baixa e a cama de retalhos tá chamando — já deu por hoje, ou ainda quero ajeitar alguma coisa?";
       }
-      return "Meu cantinho no casco do Sul. A cama de retalhos num canto, a escotilha aberta pros balões e meus cilindros de água e pasta na prateleira. Bom respirar um segundo longe da barulheira das passarelas.";
+      return "Empurro a porta do casco e o barulho de Korbia fica lá fora. Aqui dentro é só o rangido baixinho da minha casa balançando nas nuvens — ninguém puxando minha manga, ninguém chamando meu nome. Respiro fundo: cheguei.";
     },
     choices: [
       {
