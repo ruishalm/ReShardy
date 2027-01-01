@@ -211,24 +211,138 @@
     }, 1700);
   }
 
-  // Hipótese nova no caderno (3d): enquanto a CG da Resh anotando não
-  // existe, quem reage é o livrinho da HUD, com um pulso curto — o
-  // placeholder do momento em que a anotação "entra" no caderno.
-  // Dispara só na CRIAÇÃO de hipótese; atualizar hipótese que já existe
-  // (evidência nova, mudança de score) não chama.
+  // CG dela anotando (3d): hipótese NOVA levantada mostra a Resh
+  // anotando no livrinho. A CG entra sobre a cena, fecha como um
+  // caderno, encolhe e voa até o ícone do livrinho, e termina no pulso
+  // do ícone. Dispara só na CRIAÇÃO de hipótese; atualizar hipótese que
+  // já existe (evidência nova, mudança de score) não chama.
+  // A expressão varia com o tom da hipótese (família de artes 49e que
+  // o Rui aprovou): ligada ao Cog/Zóio (o olhar dela) → assustada;
+  // os outros Cogs → séria; criada já confirmada → sorriso; já
+  // descartada → triste; investigação comum e ofício → base
+  // concentrada. Sem repetir a mesma expressão duas vezes seguidas
+  // (cai pra base). O mapeamento fino espera um campo de tom nos dados
+  // das hipóteses; por enquanto a regra lê id/kind/stage, que é o
+  // sinal que existe. Se a cena atual já tem CG própria (Zóio, props),
+  // a anotação não disputa a camada: fica só o pulso.
+  // prefers-reduced-motion: sem CG voando — só o pulso.
+  const NOTE_CG = {
+    base: "assets/cg/resh-anotando.webp",
+    seria: "assets/cg/resh-anotando-seria.webp",
+    assustada: "assets/cg/resh-anotando-assustada.webp",
+    triste: "assets/cg/resh-anotando-triste.webp",
+    sorriso: "assets/cg/resh-anotando-sorriso.webp"
+  };
+  let lastNoteExpression = null;
+  let noteCgPlaying = false;
+  let noteCgPortraitSnapshot = null;
+  let noteCgSceneId = null;
+
+  function noteExpressionFor(h) {
+    if (!h) return "base";
+    if (h.stage === "confirmed") return "sorriso";
+    if (h.stage === "discarded") return "triste";
+    if (h.id === "hyp_olhou_olho") return "assustada";
+    if (h.id === "hyp_outros_cogs") return "seria";
+    return "base";
+  }
+
   function onNewHypothesis(h) {
-    els.btnBook.classList.remove("hyp-pulse");
-    void els.btnBook.offsetWidth;
-    els.btnBook.classList.add("hyp-pulse");
-    setTimeout(() => els.btnBook.classList.remove("hyp-pulse"), 1750);
-    // CG_HOOK (3d): quando a arte dela anotando for gerada
-    // (assets/cg/resh-anotando.webp — briefing na Seção 3d de
-    // textos-revisao.md), plugar AQUI, antes do pulso: exibir a CG sobre
-    // a cena reusando o #cg-layer (classes cg-enter/cgPop que as CGs do
-    // Zóio já usam), segurar pelo beat da fala da cena, e ao fim animar
-    // a imagem fechando como um caderno, encolhendo e voando até o
-    // #btn-book, terminando neste mesmo pulso do ícone. Com
-    // prefers-reduced-motion: sem CG voando — manter só o pulso.
+    playNoteCg(h, () => {
+      els.btnBook.classList.remove("hyp-pulse");
+      void els.btnBook.offsetWidth;
+      els.btnBook.classList.add("hyp-pulse");
+      setTimeout(() => els.btnBook.classList.remove("hyp-pulse"), 1750);
+    });
+  }
+
+  function playNoteCg(h, done) {
+    const scene = window.KORBIA_SCENES[state.currentScene];
+    if (noteCgPlaying || (scene && scene.cg)) { done(); return; }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
+    let expr = noteExpressionFor(h);
+    if (expr === lastNoteExpression && expr !== "base") expr = "base";
+    lastNoteExpression = expr;
+    noteCgPlaying = true;
+    // A exibição espera o fim da renderização da cena atual: quem chama
+    // é o applyEffects, e o startScene ainda vai mexer na camada de CG
+    // depois dele (esconderia a anotação recém-aberta). Também espera a
+    // revelação dos gauges terminar quando os dois beats caem na mesma
+    // cena (evento_zoio_5 levanta a hipótese e destrava os gauges).
+    let noteCgWaited = 0;
+    const noteCgShow = () => {
+      if (gaugeRevealPlaying && noteCgWaited < 4000) {
+        noteCgWaited += 250;
+        setTimeout(noteCgShow, 250);
+        return;
+      }
+      if (noteCgSceneBusy()) { noteCgPlaying = false; done(); return; }
+      noteCgSceneId = state.currentScene;
+      noteCgPortraitSnapshot = {
+        layerClass: els.portraitLayer.className,
+        imgSrc: els.portraitImg.src,
+        imgClass: els.portraitImg.className,
+        faceScale: els.portraitImg.style.getPropertyValue("--face-scale"),
+        faceX: els.portraitImg.style.getPropertyValue("--face-x"),
+        faceY: els.portraitImg.style.getPropertyValue("--face-y")
+      };
+      els.portraitLayer.className = "hidden";
+      els.cgImg.src = NOTE_CG[expr];
+      els.cgLayer.classList.remove("hidden", "cg-stare", "cg-insert", "cg-prop", "cg-enter");
+      void els.cgLayer.offsetWidth;
+      els.cgLayer.classList.add("cg-enter");
+      // Segura o beat da anotação, fecha como um caderno e voa pro ícone.
+      setTimeout(() => {
+        if (noteCgSceneBusy()) { resetNoteCg(); done(); return; }
+        els.cgImg.classList.add("cg-note-close");
+        setTimeout(() => flyNoteCgToBook(done), 400);
+      }, 1500);
+    };
+    setTimeout(noteCgShow, 60);
+  }
+
+  function noteCgSceneBusy() {
+    const scene = window.KORBIA_SCENES[state.currentScene];
+    return Boolean(scene && scene.cg);
+  }
+
+  function resetNoteCg() {
+    els.cgImg.classList.remove("cg-note-close");
+    els.cgImg.style.transition = "";
+    els.cgImg.style.transform = "";
+    els.cgImg.style.opacity = "";
+    noteCgPlaying = false;
+    // Devolve o retrato da cena, se ainda for a mesma cena: a anotação
+    // o esconde durante a exibição, como as CGs de cena fazem.
+    if (noteCgPortraitSnapshot && state.currentScene === noteCgSceneId) {
+      const snap = noteCgPortraitSnapshot;
+      els.portraitImg.src = snap.imgSrc;
+      els.portraitImg.className = snap.imgClass;
+      els.portraitImg.style.setProperty("--face-scale", snap.faceScale);
+      els.portraitImg.style.setProperty("--face-x", snap.faceX);
+      els.portraitImg.style.setProperty("--face-y", snap.faceY);
+      els.portraitLayer.className = snap.layerClass;
+    }
+    noteCgPortraitSnapshot = null;
+    noteCgSceneId = null;
+  }
+
+  function flyNoteCgToBook(done) {
+    const img = els.cgImg;
+    const a = img.getBoundingClientRect();
+    const b = els.btnBook.getBoundingClientRect();
+    const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+    const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+    const scale = Math.max(0.04, Math.min(b.width / a.width, b.height / a.height));
+    img.style.transition = "transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease";
+    img.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    img.style.opacity = "0.25";
+    setTimeout(() => {
+      els.cgLayer.classList.add("hidden");
+      els.cgLayer.classList.remove("cg-enter");
+      resetNoteCg();
+      done();
+    }, 720);
   }
 
   function applyEffects(eff) {
@@ -605,57 +719,72 @@
   function renderDistrict(districtId) {
     state.interior = null;
     renderExploration(window.KORBIA_WORLD.districts[districtId], districtId, false);
-    maybeCogBump(lastExploredDistrict, districtId);
-    lastExploredDistrict = districtId;
+    maybeAutomatoEncounter(lastLocationKey, `distrito:${districtId}`, districtId);
+    lastLocationKey = `distrito:${districtId}`;
   }
 
-  // Trombadas de Cog no dia a dia (3c): presença constante, sem cena nem
-  // parágrafo. Ao trocar de distrito, às vezes um Cog cruza o caminho
-  // dela em marcha: o cristal do implante pulsa uma vez, ele a desloca
-  // gentilmente pro lado e segue em linha reta, sem olhar. É o costume
-  // que faz o olhar do Daro ser choque depois.
-  // Travas pra não virar rotina irritante: nunca duas transições
-  // seguidas, no máximo 2 por período do dia, nunca sobre o mapa (mapa
-  // é papel, não é rua), nunca com prefers-reduced-motion, e nunca no
-  // meio de cena (só roda na exploração, que é quando renderDistrict
-  // muda de distrito de verdade; fim de conversa volta pro mesmo
-  // distrito e não sorteia nada).
-  let lastExploredDistrict = null;
-  let transitionsSinceBump = 99;
-  let bumpPeriodKey = null;
-  let bumpsThisPeriod = 0;
-  let cogBumpTimer = null;
+  // Encontros com Automáticos no dia a dia: é assim que o jogo os
+  // apresenta, andando pela cidade, sem parágrafo expositivo. Ao entrar
+  // ou sair de algum lugar (troca de distrito, entrada ou saída de
+  // interior), às vezes um deles para na frente dela: o cristal do
+  // peito amplia o brilho, as engrenagens aceleram (ela sabe que ele
+  // está analisando ela) e então ele segue o caminho dele, retirando
+  // ela gentilmente do caminho. Automático não tem falas; os beats são
+  // do Narrador com o retrato dele, e quem fala e reage é a Resh.
+  // Frequência (regra do Rui): base de 1 encontro a cada 2 dias, e ela
+  // sobe junto com o Alerta dela (o "Alerta dos Autômatos" da HUD):
+  //   Alerta 0 → no máx. 1 por janela de 2 dias · chance 25%/transição
+  //   Alerta 1 → no máx. 1 por dia              · chance 30%/transição
+  //   Alerta 2 → no máx. 2 por dia              · chance 35%/transição
+  //   Alerta 3 → no máx. 3 por dia              · chance 40%/transição
+  // Travas: nunca em transições seguidas, nunca a mesma variante duas
+  // vezes seguidas, nunca no mapa (o encontro é ao CHEGAR no lugar),
+  // nunca no meio de cena (só dispara na exploração; fim de conversa
+  // volta pro mesmo lugar e o guarda de chave igual barra). A contagem
+  // mora em state.flags, então sobrevive ao save.
+  const AUTOMATO_BUDGET = [
+    { maxPerDay: 1, minGapDays: 2, chance: 0.25 },
+    { maxPerDay: 1, minGapDays: 0, chance: 0.30 },
+    { maxPerDay: 2, minGapDays: 0, chance: 0.35 },
+    { maxPerDay: 3, minGapDays: 0, chance: 0.40 }
+  ];
+  const AUTOMATO_VARIANTS = [
+    "encontro_automato_passarela",
+    "encontro_automato_casco",
+    "encontro_automato_carga"
+  ];
+  let lastLocationKey = null;
+  let transitionsSinceEncounter = 99;
 
-  function maybeCogBump(prevDistrict, nextDistrict) {
-    const periodKey = `${state.day}:${state.periodIndex}`;
-    if (periodKey !== bumpPeriodKey) {
-      bumpPeriodKey = periodKey;
-      bumpsThisPeriod = 0;
-    }
-    transitionsSinceBump += 1;
-    if (!prevDistrict || prevDistrict === nextDistrict) return;
+  function automatoBudget() {
+    return AUTOMATO_BUDGET[Math.max(0, Math.min(3, state.alert))];
+  }
+
+  function automatoEncountersToday() {
+    return state.flags.automatoDia === state.day ? (state.flags.automatoHoje || 0) : 0;
+  }
+
+  function maybeAutomatoEncounter(prevKey, nextKey, nextDistrict) {
+    if (!prevKey || prevKey === nextKey) return;
+    transitionsSinceEncounter += 1;
     if (nextDistrict === "mapa") return;
-    if (transitionsSinceBump < 2) return;
-    if (bumpsThisPeriod >= 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (Math.random() >= 0.22) return;
-    transitionsSinceBump = 0;
-    bumpsThisPeriod += 1;
-    playCogBump();
-  }
-
-  function playCogBump() {
-    const bump = document.getElementById("cog-bump");
-    if (!bump) return;
-    bump.style.setProperty("--bump-dir", Math.random() < 0.5 ? "1" : "-1");
-    bump.classList.remove("hidden", "play");
-    void bump.offsetWidth;
-    bump.classList.add("play");
-    if (cogBumpTimer) clearTimeout(cogBumpTimer);
-    cogBumpTimer = setTimeout(() => {
-      bump.classList.add("hidden");
-      bump.classList.remove("play");
-    }, 3100);
+    if (transitionsSinceEncounter < 2) return;
+    const budget = automatoBudget();
+    if (automatoEncountersToday() >= budget.maxPerDay) return;
+    if (budget.minGapDays > 0
+        && state.flags.automatoUltimoDia
+        && state.day - state.flags.automatoUltimoDia < budget.minGapDays) return;
+    if (Math.random() >= budget.chance) return;
+    state.flags.automatoDia = state.day;
+    state.flags.automatoHoje = automatoEncountersToday() + 1;
+    state.flags.automatoUltimoDia = state.day;
+    transitionsSinceEncounter = 0;
+    let idx = Math.floor(Math.random() * AUTOMATO_VARIANTS.length);
+    if (AUTOMATO_VARIANTS.length > 1 && idx === state.flags.automatoUltimaVariante) {
+      idx = (idx + 1) % AUTOMATO_VARIANTS.length;
+    }
+    state.flags.automatoUltimaVariante = idx;
+    startScene(AUTOMATO_VARIANTS[idx]);
   }
 
   function renderInterior(interiorId) {
@@ -672,6 +801,8 @@
       lights: (window.KORBIA_WORLD.interiorLights && window.KORBIA_WORLD.interiorLights[interior.bg]) || [],
       hotspots: interior.hotspots
     }, null, true);
+    maybeAutomatoEncounter(lastLocationKey, `interior:${interiorId}`, interior.district);
+    lastLocationKey = `interior:${interiorId}`;
   }
 
   function renderExploration(dist, districtId, isInteriorPlace) {
@@ -927,6 +1058,7 @@
         } else {
           els.portraitLayer.className = `pos-${pos}`;
         }
+        els.portraitLayer.classList.toggle("crystal-pulse", Boolean(scene.crystalPulse));
         els.portraitLayer.classList.toggle("solo-face", Boolean(faceFrame));
         if (faceFrame) {
           els.portraitImg.style.setProperty("--face-scale", faceFrame.scale);
@@ -1647,6 +1779,11 @@
 
   // Preload CG frames so cuts (e.g. cabisbaixo -> olho-firme -> cabisbaixo) are instant
   [
+    "assets/cg/resh-anotando.webp",
+    "assets/cg/resh-anotando-seria.webp",
+    "assets/cg/resh-anotando-assustada.webp",
+    "assets/cg/resh-anotando-triste.webp",
+    "assets/cg/resh-anotando-sorriso.webp",
     "assets/cg/zoio-entrega.webp",
     "assets/cg/zoio-cabisbaixo.webp",
     "assets/cg/zoio-olho-firme.webp",

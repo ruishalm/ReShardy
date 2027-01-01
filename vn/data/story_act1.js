@@ -1721,5 +1721,116 @@ window.KORBIA_SCENES = {
       return `Dia ${s.day} · Manhã. O cheiro de vapor e caldo quente já sobe pelas passarelas de Korbia.`;
     },
     next: null
+  },
+
+  // Encontros com Automáticos (dia a dia) — PROPOSTA, Rui revisar.
+  // O coração de toda variante é o beat dele: ele para na frente dela,
+  // o cristal amplia o brilho e as engrenagens do peito aceleram (ela
+  // sabe que ele está analisando ela); na frase seguinte, ele segue o
+  // caminho dele, retirando ela gentilmente do caminho. O Automático
+  // não fala: os beats são do Narrador, quem fala é a Resh.
+  encontro_automato_passarela: {
+    speaker: "Narrador",
+    portrait: "automato",
+    text: "Um Automático vem em marcha pela passarela, direto na direção dela. O poste no peito dele pulsa um azul frio, no ritmo dos passos.",
+    next: "encontro_automato_passarela_2"
+  },
+  encontro_automato_passarela_2: {
+    speaker: "Reshardy",
+    portrait: "resh",
+    text: "Ei, eu tô bem aqui no meio do caminho, colega. Desvia um tiquinho, vai.",
+    next: "encontro_automato_passarela_3"
+  },
+  encontro_automato_passarela_3: {
+    speaker: "Narrador",
+    portrait: "automato",
+    crystalPulse: true,
+    text: "Ele não desvia. A um passo dela, ele para. O cristal no peito amplia o brilho, forte, e as engrenagens lá dentro aceleram, num zumbido curto. Resh sabe, sem ninguém dizer: ele está analisando ela.",
+    next: "encontro_automato_passarela_4"
+  },
+  encontro_automato_passarela_4: {
+    speaker: "Narrador",
+    portrait: "automato",
+    text: "Passa um segundo. Ele segue o caminho dele: uma das pinças pega Resh pelo antebraço com um cuidado impossível e a pousa dois passos pro lado, fora da rota. E continua em marcha, como se ela fosse só uma caixa no caminho.",
+    choices: [
+      { label: "Agradecer, mesmo sem resposta", next: "encontro_automato_passarela_fim" },
+      { label: "Só sair do caminho e seguir o dia", next: null }
+    ]
+  },
+  encontro_automato_passarela_fim: {
+    speaker: "Reshardy",
+    portrait: "resh",
+    text: "Valeu, eu acho. Ninguém ouviu, mas valeu.",
+    next: null
+  },
+
+  encontro_automato_casco: {
+    speaker: "Narrador",
+    portrait: "automato",
+    text: "Na sombra de um casco ancorado, um Automático trabalha sozinho: ergue vigas com dois braços e aperta junções com o terceiro, sem pressa e sem pausa. Resh para no meio da rota de carga dele sem perceber.",
+    next: "encontro_automato_casco_2"
+  },
+  encontro_automato_casco_2: {
+    speaker: "Narrador",
+    portrait: "automato",
+    crystalPulse: true,
+    text: "A viga desce na direção dela, e o Automático para na frente de Resh, entre ela e a carga. O cristal no peito amplia o brilho, forte, e as engrenagens lá dentro aceleram, num zumbido curto. Ela sabe, sem ninguém dizer: ele está analisando ela.",
+    next: "encontro_automato_casco_3"
+  },
+  encontro_automato_casco_3: {
+    speaker: "Narrador",
+    portrait: "automato",
+    text: "Passa um segundo. A viga segue parada no ar, e a pinça livre toca o ombro dela, guiando Resh pra fora da sombra da carga, gentil e sem pressa. Só então ele volta ao caminho dele, e a viga desce, milimetrada no encaixe.",
+    next: "encontro_automato_casco_4"
+  },
+  encontro_automato_casco_4: {
+    speaker: "Reshardy",
+    portrait: "resh",
+    text: "Ele me tirou do caminho como quem tira uma ferramenta da bancada. Com cuidado. Mas tira.",
+    choices: [
+      { label: "Observar o trabalho dele um pouco", next: "encontro_automato_casco_fim" },
+      { label: "Seguir caminho", next: null }
+    ]
+  },
+  encontro_automato_casco_fim: {
+    speaker: "Narrador",
+    portrait: "automato",
+    text: "Resh fica um minuto olhando. Ele não olha de volta nenhuma vez. O poste pulsa, as pinças giram, e a viga seguinte já está no ar.",
+    next: null
+  },
+
+  encontro_automato_carga: {
+    speaker: "Narrador",
+    portrait: "automato",
+    text: "Um Automático cruza a rua de carga com um caixote enorme equilibrado em dois braços. O terceiro braço vai livre, varrendo o ar à frente, como quem tateia a rota.",
+    next: "encontro_automato_carga_2"
+  },
+  encontro_automato_carga_2: {
+    speaker: "Reshardy",
+    portrait: "resh",
+    text: "A gente se encontrou no meio da rua, eu e a caixa. Adivinha quem tinha preferência.",
+    next: "encontro_automato_carga_3"
+  },
+  encontro_automato_carga_3: {
+    speaker: "Narrador",
+    portrait: "automato",
+    crystalPulse: true,
+    text: "O braço livre a encontra antes do caixote, e o Automático para na frente dela, no meio da rua. O cristal no peito amplia o brilho, forte, e as engrenagens lá dentro aceleram, num zumbido curto. Ela sabe, sem ninguém dizer: ele está analisando ela.",
+    next: "encontro_automato_carga_4"
+  },
+  encontro_automato_carga_4: {
+    speaker: "Narrador",
+    portrait: "automato",
+    text: "Passa um segundo. Ele segue o caminho dele: palma aberta no ombro dela, um empurrão gentil e firme pra calçada, retirando Resh da rota. O caixote nem balança. Ele passa.",
+    choices: [
+      { label: "Ficar vendo ele se afastar", next: "encontro_automato_carga_fim" },
+      { label: "Seguir o dia", next: null }
+    ]
+  },
+  encontro_automato_carga_fim: {
+    speaker: "Narrador",
+    portrait: "automato",
+    text: "O caixote some na curva da passarela, no compasso exato dos passos dele. O pulso azul vai ficando fraco com a distância.",
+    next: null
   }
 };
