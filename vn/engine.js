@@ -743,6 +743,11 @@
     els.dialogueBox.classList.remove("box-enter");
     els.stage.classList.add("exploring");
     els.dialogueBox.classList.add("console-only");
+    // No mapa cartográfico some a UX da Resh (placa de local, Carga Social,
+    // gauges, saquinho e livrinho): o mapa é o ambiente, não o console dela.
+    // Cenas (inclusive a narração de abertura sobre a arte de Korbia) nunca
+    // passam por aqui, então o texto roda inteiro antes do mapa limpar.
+    els.dialogueBox.classList.toggle("map-mode", districtId === "mapa");
     els.speakerTag.textContent = dist.name;
     els.dialogueText.textContent = districtId === "mapa"
       ? "Escolha um distrito no mapa para viajar até lá."
@@ -847,6 +852,7 @@
 
     els.stage.classList.remove("exploring");
     els.dialogueBox.classList.remove("console-only");
+    els.dialogueBox.classList.remove("map-mode");
     if (wasExploring) {
       els.dialogueBox.classList.remove("box-enter");
       void els.dialogueBox.offsetWidth;

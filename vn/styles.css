@@ -632,6 +632,17 @@ body {
 #dialogue-box.console-only #btn-pouch::before {
   width: 128%;
 }
+/* Mapa cartográfico: só a arte e os distritos clicáveis. A UX da Resh
+   (placa de local, Carga Social, Alerta/Tensão, saquinho de Favores e
+   livrinho) é dela, não do ambiente, e volta ao entrar em qualquer
+   distrito, interior ou cena. */
+#dialogue-box.console-only.map-mode #speaker-tag,
+#dialogue-box.console-only.map-mode .nixie-rack,
+#dialogue-box.console-only.map-mode .risk-gauges,
+#dialogue-box.console-only.map-mode #btn-pouch,
+#dialogue-box.console-only.map-mode #btn-book {
+  display: none;
+}
 #choices-list { display: flex; flex-direction: column; gap: 7px; transition: opacity 0.28s ease; }
 .choice-btn {
   text-align: left; background: rgba(226,210,181,0.85); color: var(--ink);
