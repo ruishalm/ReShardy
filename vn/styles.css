@@ -786,6 +786,19 @@ body {
   padding: 0 7px; border-radius: 10px; font-size: 11px;
 }
 #btn-book.has-new .pill { background: #ffb02e; animation: pillPulse 1.6s ease-in-out infinite; }
+/* Pulso do livrinho quando uma hipótese nova nasce (3d): placeholder
+   elegante da CG dela anotando — brilho no botão e o caderno cresce um
+   instante, duas vezes, e para. Ver onNewHypothesis em engine.js. */
+#btn-book.hyp-pulse { animation: hypPulseGlow 0.85s ease-in-out 2; }
+@keyframes hypPulseGlow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.45) drop-shadow(0 0 14px rgba(255, 214, 120, 0.95)); }
+}
+#btn-book.hyp-pulse img { animation: hypPulseGrow 0.85s ease-in-out 2; }
+@keyframes hypPulseGrow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.13); }
+}
 @keyframes pillPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 .btn-primary {
   background: var(--ink); color: var(--paper); border: 1.5px solid var(--brass);

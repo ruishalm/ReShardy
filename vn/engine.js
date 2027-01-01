@@ -211,8 +211,29 @@
     }, 1700);
   }
 
+  // Hipótese nova no caderno (3d): enquanto a CG da Resh anotando não
+  // existe, quem reage é o livrinho da HUD, com um pulso curto — o
+  // placeholder do momento em que a anotação "entra" no caderno.
+  // Dispara só na CRIAÇÃO de hipótese; atualizar hipótese que já existe
+  // (evidência nova, mudança de score) não chama.
+  function onNewHypothesis(h) {
+    els.btnBook.classList.remove("hyp-pulse");
+    void els.btnBook.offsetWidth;
+    els.btnBook.classList.add("hyp-pulse");
+    setTimeout(() => els.btnBook.classList.remove("hyp-pulse"), 1750);
+    // CG_HOOK (3d): quando a arte dela anotando for gerada
+    // (assets/cg/resh-anotando.webp — briefing na Seção 3d de
+    // textos-revisao.md), plugar AQUI, antes do pulso: exibir a CG sobre
+    // a cena reusando o #cg-layer (classes cg-enter/cgPop que as CGs do
+    // Zóio já usam), segurar pelo beat da fala da cena, e ao fim animar
+    // a imagem fechando como um caderno, encolhendo e voando até o
+    // #btn-book, terminando neste mesmo pulso do ícone. Com
+    // prefers-reduced-motion: sem CG voando — manter só o pulso.
+  }
+
   function applyEffects(eff) {
     if (!eff) return;
+    const hypCountBefore = state.hypotheses.length;
     if (typeof eff.battery === "number") {
       state.battery = Math.max(0, Math.min(5, state.battery + eff.battery));
     }
@@ -258,6 +279,9 @@
       eff.hypEvidences.forEach((ev) => addHypEvidence(ev));
     }
     if (eff.focusHyp) state.focusedHypId = eff.focusHyp;
+    if (state.hypotheses.length > hypCountBefore) {
+      onNewHypothesis(state.hypotheses[state.hypotheses.length - 1]);
+    }
     if (eff.advancePeriod && state.periodIndex < 2) {
       state.periodIndex += 1;
     }
