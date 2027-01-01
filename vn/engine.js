@@ -10,7 +10,7 @@
     tools: 100,
     alert: 0,
     tension: 0,
-    gaugesRevealed: { alert: false, tension: false },
+    gaugesUnlocked: false,
     trustColetores: 0,
     bag: [],
     interior: null,
@@ -53,6 +53,8 @@
     hudAlertGauge: document.getElementById("hud-alert-gauge"),
     hudTensionGauge: document.getElementById("hud-tension-gauge"),
     riskGauges: document.querySelector(".risk-gauges"),
+    gaugeReveal: document.getElementById("gauge-reveal"),
+    gaugeRevealNeedle: document.getElementById("gauge-reveal-needle"),
     nixieRack: document.getElementById("nixie-rack"),
     gearSet: document.getElementById("gear-set"),
     hypCount: document.getElementById("hyp-count"),
@@ -162,12 +164,51 @@
     recomputeHypStage(h);
   }
 
-  // Alerta/Tensão gauges stay hidden until the value first rises above 0;
-  // once revealed, a gauge never hides again (reveal persists in the save).
-  function revealGauges() {
-    if (!state.gaugesRevealed) state.gaugesRevealed = { alert: false, tension: false };
-    if (state.alert > 0) state.gaugesRevealed.alert = true;
-    if (state.tension > 0) state.gaugesRevealed.tension = true;
+  // Alerta/Tensão form a single HUD block that only exists once Resh starts
+  // investigating the Cog (story effect unlockGauges, fired at evento_zoio_5,
+  // when she writes the first Cog hypothesis in her notebook). Before that
+  // she is a regular citizen and neither gauge is a concern of hers. Once
+  // unlocked, the block stays visible for good (persisted in the save).
+  let gaugeRevealPlaying = false;
+
+  function hasInvestigationMarkers() {
+    const cogHyps = ["hyp_olhou_olho", "hyp_cristal_gasto", "hyp_outros_cogs", "hyp_sabotagem"];
+    if (state.hypotheses.some((h) => cogHyps.includes(h.id))) return true;
+    // Saves made with the short-lived per-gauge reveal also count as unlocked.
+    if (state.gaugesRevealed && (state.gaugesRevealed.alert || state.gaugesRevealed.tension)) return true;
+    return Boolean(state.flags.tornoTestedHyp || state.flags.confirmedCogCenter || state.flags.velhoFalouCog);
+  }
+
+  function updateGaugeUnlock() {
+    if (!state.gaugesUnlocked && hasInvestigationMarkers()) state.gaugesUnlocked = true;
+  }
+
+  // Reveal moment: a big gauge sweeps up through the color zones and back
+  // to green, then the card shrinks toward the gauges' corner of the HUD
+  // and the real block appears in place. Reduced motion: no overlay at
+  // all, the block simply shows up in the HUD.
+  function playGaugeReveal() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      renderHud();
+      return;
+    }
+    gaugeRevealPlaying = true;
+    renderHud();
+    const ov = els.gaugeReveal;
+    const needle = els.gaugeRevealNeedle;
+    ov.classList.remove("hidden", "settling");
+    needle.style.animation = "none";
+    void needle.offsetWidth;
+    needle.style.animation = "";
+    setTimeout(() => {
+      ov.classList.add("settling");
+      setTimeout(() => {
+        ov.classList.add("hidden");
+        ov.classList.remove("settling");
+        gaugeRevealPlaying = false;
+        renderHud();
+      }, 700);
+    }, 1700);
   }
 
   function applyEffects(eff) {
@@ -190,7 +231,10 @@
     if (typeof eff.tension === "number") {
       state.tension = Math.max(0, Math.min(3, state.tension + eff.tension));
     }
-    revealGauges();
+    if (eff.unlockGauges && !state.gaugesUnlocked) {
+      state.gaugesUnlocked = true;
+      playGaugeReveal();
+    }
     if (typeof eff.trustColetores === "number") {
       state.trustColetores += eff.trustColetores;
     }
@@ -342,10 +386,11 @@
     els.hudAlertNeedle.style.transform = `rotate(${needleAngle(state.alert)}deg)`;
     els.hudTensionNum.textContent = String(state.tension);
     els.hudTensionNeedle.style.transform = `rotate(${needleAngle(state.tension)}deg)`;
-    revealGauges();
-    els.hudAlertGauge.classList.toggle("hidden", !state.gaugesRevealed.alert);
-    els.hudTensionGauge.classList.toggle("hidden", !state.gaugesRevealed.tension);
-    els.riskGauges.classList.toggle("hidden", !state.gaugesRevealed.alert && !state.gaugesRevealed.tension);
+    updateGaugeUnlock();
+    const gaugesVisible = state.gaugesUnlocked && !gaugeRevealPlaying;
+    els.hudAlertGauge.classList.toggle("hidden", !gaugesVisible);
+    els.hudTensionGauge.classList.toggle("hidden", !gaugesVisible);
+    els.riskGauges.classList.toggle("hidden", !gaugesVisible);
 
     els.favorsCount.textContent = String(state.favors);
     els.btnPouch.setAttribute("aria-label", `Favores: ${state.favors}. Abrir os inventários`);

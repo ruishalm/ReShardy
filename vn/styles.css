@@ -369,10 +369,11 @@ body {
 }
 .risk-gauges { justify-self: start; }
 
-/* Alerta & Tensão: pointer gauges, revealed on demand. Each gauge only
-   shows up after its value first rises above 0, and stays visible from
-   then on (reveal persisted in the save as gaugesRevealed). Painted dial
-   with the green/yellow/red slices filling the pie and only the bottom
+/* Alerta & Tensão: pointer gauges forming a single block. The block does
+   not exist in the HUD until Resh starts investigating the Cog (story
+   effect unlockGauges at evento_zoio_5); from then on it stays visible
+   for good (persisted in the save as gaugesUnlocked). Painted dial with
+   the green/yellow/red slices filling the pie and only the bottom
    quarter empty; the needle is code, so position reads even without color. */
 .risk-gauges { display: flex; gap: 10px; flex: none; }
 .gauge { position: relative; width: 68px; flex: none; }
@@ -401,6 +402,31 @@ body {
   padding: 1px 8px; font-size: 10px; font-weight: bold; white-space: nowrap; z-index: 4;
 }
 .gauge-label b { color: var(--brass-bright); }
+
+/* Gauge reveal overlay: the moment the investigation starts, one big
+   gauge sweeps up through the color zones and back to green, then the
+   card shrinks toward the gauges' corner of the dialogue rail and the
+   real HUD block appears in place. */
+#gauge-reveal {
+  position: absolute; inset: 0; z-index: 28;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(24, 15, 6, 0.28), rgba(24, 15, 6, 0.58));
+}
+#gauge-reveal .gauge-reveal-card {
+  position: relative;
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.7s ease;
+}
+#gauge-reveal.settling .gauge-reveal-card {
+  transform: translate(-40vw, 12vh) scale(0.26);
+  opacity: 0.3;
+}
+#gauge-reveal .gauge-dial-big { width: 230px; height: 230px; }
+.gauge-reveal-needle { transition: none; animation: gaugeSweep 1.7s ease-in-out forwards; }
+@keyframes gaugeSweep {
+  0% { transform: rotate(-105deg); }
+  50% { transform: rotate(105deg); }
+  100% { transform: rotate(-105deg); }
+}
 
 /* Watercolor & brass nameplate plaque (3-slice horizontal preserving 1:1
    semicircular side handles and ornate corners) + spinning gears on both ends */

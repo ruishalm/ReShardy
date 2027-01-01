@@ -904,7 +904,8 @@ window.KORBIA_SCENES = {
         note: "Um Cog quebrou o vazio absoluto na entrega do lámen. Preciso continuar entregando tigelas pra ver se acontece de novo.",
         evidences: [{ evId: "zoio_1", delta: 1, text: "Cravou o olhar firme nos meus olhos ao receber o lámen." }]
       },
-      focusHyp: "hyp_olhou_olho"
+      focusHyp: "hyp_olhou_olho",
+      unlockGauges: true
     },
     text: "Foi coisa da minha cabeça ou ele realmente me olhou nos olhos?! Que suspeita eu anoto no caderno pra investigar primeiro?",
     choices: [

@@ -101,6 +101,18 @@
           <span id="hyp-count" class="pill">0</span>
         </button>
       </section>
+
+      <!-- Gauge reveal: when Resh starts investigating the Cog, a big gauge
+           sweeps and settles into the HUD (see playGaugeReveal in engine.js). -->
+      <div id="gauge-reveal" class="hidden" aria-hidden="true">
+        <div class="gauge-reveal-card">
+          <div class="gauge-dial gauge-dial-big">
+            <img src="assets/ui/gauge.webp" alt="" />
+            <span class="gauge-needle gauge-reveal-needle" id="gauge-reveal-needle"></span>
+            <span class="gauge-hub"></span>
+          </div>
+        </div>
+      </div>
     </main>
 
     <!-- Livrinho: as abas do próprio caderno são a navegação.
