@@ -1593,6 +1593,63 @@ window.KORBIA_SCENES = {
     next: null
   },
 
+  // Quarto clicável (3a): os hotspots de objeto do interior casa_resh
+  // abrem estes menus curtos. As escolhas repetem requires/effects/custos
+  // idênticos aos do hub sul_casa_resh: nenhuma regra muda, só o caminho.
+  sul_casa_cilindros_menu: {
+    district: "sul",
+    solo: true,
+    bg: "../referencias/38_lugar_quarto_resh.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Os dois cilindros na prateleira: o da água limpa e o da pasta do dia.",
+    choices: [
+      {
+        label: "Carregar minha pasta nutritiva do dia",
+        cost: "Grátis · +1 Pasta Nutritiva (dura 1 dia)",
+        requires: { flagNot: "carregouPastaHoje" },
+        effects: {
+          setFlag: "carregouPastaHoje",
+          addBag: { id: "pasta_nutritiva", name: "Carga de Pasta Nutritiva", qty: 1 }
+        },
+        next: "sul_casa_cilindros"
+      },
+      {
+        label: "Comer minha pasta nutritiva aqui mesmo",
+        cost: "-1 Pasta Nutritiva · Mata a fome (+0 energia)",
+        requires: { bag: "pasta_nutritiva", flagNot: "comeuHoje" },
+        effects: {
+          removeBag: { id: "pasta_nutritiva", qty: 1 },
+          setFlag: "comeuHoje"
+        },
+        next: "sul_casa_comeu_pasta"
+      },
+      { label: "Voltar pro quarto", next: null }
+    ]
+  },
+
+  sul_casa_janela: {
+    district: "sul",
+    solo: true,
+    bg: "../referencias/38_lugar_quarto_resh.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "A escotilha redonda do casco: Korbia inteira balançando lá fora.",
+    choices: [
+      {
+        label: "Respirar fundo olhando os balões",
+        cost: "Grátis · +1 Carga Social (1x/dia)",
+        requires: { batteryBelow: 5, flagNot: "respirouCasaHoje" },
+        effects: { battery: 1, setFlag: "respirouCasaHoje" },
+        next: "sul_casa_escotilha"
+      },
+      { label: "Só observar a cidade", next: "sul_casa_escotilha" },
+      { label: "Voltar pro quarto", next: null }
+    ]
+  },
+
   dormir_casa: {
     solo: true,
     district: "sul",

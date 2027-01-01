@@ -560,16 +560,18 @@
     els.roomProps.classList.remove("hidden");
     els.roomProps.innerHTML = "";
     const props = (window.KORBIA_WORLD.roomProps && window.KORBIA_WORLD.roomProps[bgSrc]) || [];
+    const anchors = (window.KORBIA_WORLD.roomPropAnchors && window.KORBIA_WORLD.roomPropAnchors[bgSrc]) || {};
     const extraGlows = [];
     props.forEach((p) => {
       if (!hasBag(p.id)) return;
+      const pos = (p.anchor && anchors[p.anchor]) || p;
       const img = document.createElement("img");
       img.className = "room-prop";
       img.src = p.src;
       img.alt = p.name || p.id;
-      img.style.left = `${p.x}%`;
-      img.style.top = `${p.y}%`;
-      img.style.height = `${p.h}%`;
+      img.style.left = `${pos.x}%`;
+      img.style.top = `${pos.y}%`;
+      img.style.height = `${pos.h}%`;
       els.roomProps.appendChild(img);
       if (p.nightGlow) extraGlows.push(p.nightGlow);
     });
