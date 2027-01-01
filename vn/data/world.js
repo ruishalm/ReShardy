@@ -16,6 +16,17 @@ window.KORBIA_WORLD = {
     vizinha_sul: "assets/sprites/vizinha_sul.png",
     jovem_kessel: "assets/sprites/jovem_kessel.png"
   },
+  // Enquadramento de rosto pros monólogos (cenas marcadas com solo: true
+  // no story): o retrato de torso é ampliado em torno do rosto dela, via
+  // CSS sobre o sprite que já existe (nenhum arquivo de arte novo).
+  // scale = zoom da ampliação; x/y = centro do rosto em % da arte.
+  // Só pros retratos da Resh: monólogo em que o retrato em cena é de
+  // outro personagem (ex.: o Cog em centro_cog_ritual) segue de torso.
+  portraitFace: {
+    resh: { scale: 2.35, x: 52, y: 20 },
+    resh_seria: { scale: 2.3, x: 48, y: 18 },
+    resh_tensa: { scale: 2.3, x: 48, y: 18 }
+  },
   portraitFacing: {
     resh: "front",
     resh_seria: "left",
@@ -294,8 +305,14 @@ window.KORBIA_WORLD = {
       name: "Casa da Resh",
       bg: "../referencias/38_lugar_quarto_resh.jpg",
       district: "sul",
+      // Quarto tratado como lugar, não como lista: cada objeto da arte é
+      // um hotspot com a ação dele (cilindros = pasta, cama = dormir,
+      // escotilha = olhar a cidade). As cenas e regras são as que já
+      // existiam no hub sul_casa_resh, que fica nos dados como fallback.
       hotspots: [
-        { label: "Quarto da Resh", x: 50, y: 55, kind: "npc", poly: "15,12 85,12 85,88 15,88", action: { type: "scene", sceneId: "sul_casa_resh" } },
+        { label: "Cilindros de pasta", x: 81, y: 47, kind: "object", poly: "71,27 91,27 91,67 72,66", action: { type: "scene", sceneId: "sul_casa_cilindros_menu" } },
+        { label: "Escotilha · Olhar a cidade", x: 57, y: 41, kind: "object", poly: "47,20 68,20 68,62 47,62", action: { type: "scene", sceneId: "sul_casa_janela" } },
+        { label: "Cama · Dormir", x: 28, y: 68, kind: "sleep", poly: "11,50 46,44 47,92 13,95", action: { type: "scene", sceneId: "dormir_casa" } },
         { label: "← Sair · Sul", nav: true, action: { type: "goto", district: "sul" } }
       ]
     },
@@ -387,6 +404,20 @@ window.KORBIA_WORLD = {
       { x: 56.74, y: 43.32, r: 2.6 }, { x: 82.17, y: 46.09, r: 2.6 },
       { x: 82.71, y: 46.35, r: 2.6 }
     ]
+  },
+  // Âncoras nomeadas do quarto da Resh: a grade de pontos onde os
+  // colecionáveis vão pousar quando roomProps for preenchido. Medidas
+  // sobre a arte atual do quarto (38): prateleiras da esquerda, cama,
+  // chão sob a escotilha e a bancada dos cilindros. Em renderRoomProps,
+  // um prop pode usar { anchor: "prateleira" } em vez de x/y/h soltos.
+  roomPropAnchors: {
+    "../referencias/38_lugar_quarto_resh.jpg": {
+      prateleira_alta: { x: 27, y: 30, h: 9 },
+      prateleira: { x: 27, y: 44, h: 9 },
+      pe_cama: { x: 40, y: 78, h: 11 },
+      chao_janela: { x: 58, y: 84, h: 12 },
+      bancada_cilindros: { x: 81, y: 62, h: 10 }
+    }
   },
   roomProps: {}
 };

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reshardy</title>
   <link rel="stylesheet" href="assets/fonts/caveat.css" />
+  <link rel="stylesheet" href="assets/fonts/runic.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -27,6 +28,7 @@
         <div id="time-overlay"></div>
         <div id="night-lights"></div>
         <div id="hotspots-layer"></div>
+        </div>
       </div>
 
       <!-- Character Sprite Foreground -->
@@ -101,6 +103,18 @@
           <span id="hyp-count" class="pill">0</span>
         </button>
       </section>
+
+      <!-- Gauge reveal: when Resh starts investigating the Cog, a big gauge
+           sweeps and settles into the HUD (see playGaugeReveal in engine.js). -->
+      <div id="gauge-reveal" class="hidden" aria-hidden="true">
+        <div class="gauge-reveal-card">
+          <div class="gauge-dial gauge-dial-big">
+            <img src="assets/ui/gauge.webp" alt="" />
+            <span class="gauge-needle gauge-reveal-needle" id="gauge-reveal-needle"></span>
+            <span class="gauge-hub"></span>
+          </div>
+        </div>
+      </div>
     </main>
 
     <!-- Livrinho: as abas do próprio caderno são a navegação.
@@ -123,6 +137,7 @@
         <button class="btn-primary" id="do-load">Carregar</button>
         <button class="btn-primary" id="do-reset">Reiniciar Dia 1</button>
         <button class="btn-primary" id="do-title">Tela Inicial</button>
+        <button class="btn-primary" id="do-runes">Máscara de runas: Ligada</button>
         <button class="btn-primary" id="esc-resume">Continuar jogando</button>
         <p id="esc-msg"></p>
         <p id="esc-hint">ESC fecha o menu</p>

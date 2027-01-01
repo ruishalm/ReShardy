@@ -109,6 +109,14 @@ body {
   box-shadow: 0 14px 36px rgba(15, 10, 5, 0.68), inset 0 0 18px rgba(176, 125, 60, 0.22);
   animation: cgPop 0.28s ease-out;
 }
+/* CG dela anotando (3d): a imagem fecha como um caderno antes de
+   encolher e voar até o ícone do livrinho (voo em JS, flyNoteCgToBook). */
+#cg-img.cg-note-close {
+  transform: scaleX(0.1);
+  transition: transform 0.4s ease-in;
+  transform-origin: center center;
+}
+
 @keyframes cgPop {
   from { opacity: 0; transform: scale(0.95); }
   to { opacity: 1; transform: scale(1); }
@@ -316,6 +324,31 @@ body {
   filter: drop-shadow(0 10px 24px rgba(15,10,5,0.6));
 }
 #portrait-img.flipped { --flip: -1; }
+/* Monólogo é pensamento: retrato fechado no rosto (cenas com solo: true).
+   A ampliação gira em torno do rosto dela (origem por sprite, definida em
+   portraitFace no world.js); o resto do corpo amplia junto e some atrás
+   da caixa de diálogo. Sem a respiração do gentleIdle: rosto parado. */
+#portrait-layer.solo-face #portrait-img {
+  animation: none;
+  transform: scaleX(var(--flip, 1)) scale(var(--face-scale, 2.3));
+  transform-origin: var(--face-x, 50%) var(--face-y, 18%);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+  /* Pulso do cristal do Automático: brilho frio em código sobre o
+     retrato, ligado só na frase da análise (cenas com crystalPulse).
+     Funde com a sombra base do retrato em vez de sobrescrevê-la.
+     É diálogo, não overlay: sem movimento de cena. */
+  #portrait-layer.crystal-pulse #portrait-img {
+    animation: automatoCrystalPulse 2.6s ease-in-out infinite;
+  }
+  @keyframes automatoCrystalPulse {
+    0%, 100% { filter: drop-shadow(0 10px 24px rgba(15,10,5,0.6)) drop-shadow(0 0 0 rgba(120, 200, 255, 0)); }
+    50% { filter: drop-shadow(0 10px 24px rgba(15,10,5,0.6)) drop-shadow(0 0 18px rgba(120, 200, 255, 0.55)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #portrait-layer.crystal-pulse #portrait-img { animation: none; }
+  }
+
 @keyframes gentleIdle {
   0%, 100% { transform: scaleX(var(--flip, 1)) scaleY(1); }
   50% { transform: scaleX(var(--flip, 1)) scaleY(1.008); }
@@ -369,9 +402,12 @@ body {
 }
 .risk-gauges { justify-self: start; }
 
-/* Alerta & Tensão: pointer gauges, always visible. Painted dial with the
-   green/yellow/red slices filling the pie and only the bottom quarter empty;
-   the needle is code, so position reads even without color. */
+/* Alerta & Tensão: pointer gauges forming a single block. The block does
+   not exist in the HUD until Resh starts investigating the Cog (story
+   effect unlockGauges at evento_zoio_5); from then on it stays visible
+   for good (persisted in the save as gaugesUnlocked). Painted dial with
+   the green/yellow/red slices filling the pie and only the bottom
+   quarter empty; the needle is code, so position reads even without color. */
 .risk-gauges { display: flex; gap: 10px; flex: none; }
 .gauge { position: relative; width: 68px; flex: none; }
 .gauge-dial { position: relative; width: 68px; height: 68px; filter: drop-shadow(0 4px 8px var(--shadow)); }
@@ -399,6 +435,31 @@ body {
   padding: 1px 8px; font-size: 10px; font-weight: bold; white-space: nowrap; z-index: 4;
 }
 .gauge-label b { color: var(--brass-bright); }
+
+/* Gauge reveal overlay: the moment the investigation starts, one big
+   gauge sweeps up through the color zones and back to green, then the
+   card shrinks toward the gauges' corner of the dialogue rail and the
+   real HUD block appears in place. */
+#gauge-reveal {
+  position: absolute; inset: 0; z-index: 28;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(24, 15, 6, 0.28), rgba(24, 15, 6, 0.58));
+}
+#gauge-reveal .gauge-reveal-card {
+  position: relative;
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.7s ease;
+}
+#gauge-reveal.settling .gauge-reveal-card {
+  transform: translate(-40vw, 12vh) scale(0.26);
+  opacity: 0.3;
+}
+#gauge-reveal .gauge-dial-big { width: 230px; height: 230px; }
+.gauge-reveal-needle { transition: none; animation: gaugeSweep 1.7s ease-in-out forwards; }
+@keyframes gaugeSweep {
+  0% { transform: rotate(-105deg); }
+  50% { transform: rotate(105deg); }
+  100% { transform: rotate(-105deg); }
+}
 
 /* Watercolor & brass nameplate plaque (3-slice horizontal preserving 1:1
    semicircular side handles and ornate corners) + spinning gears on both ends */
@@ -517,7 +578,8 @@ body {
 
 /* Exploration mode (Mapa / Distritos): NO bottom bar — 100% of the 16:9
    artwork stays open, and instruments sit neatly around the screen edges:
-   location name top-center, Carga Social top-right, Alerta/Tensão left,
+   location name top-center, Carga Social top-right, Alerta/Tensão in their
+   rail corner at the top-left (never floating down the side of the art),
    Saquinho/Livrinho right. */
 #stage.exploring {
   padding-bottom: 0;
@@ -576,8 +638,8 @@ body {
   z-index: 25; pointer-events: auto;
 }
 #dialogue-box.console-only .risk-gauges {
-  position: fixed; left: 16px; top: 50%; transform: translateY(-50%);
-  flex-direction: column; gap: 22px;
+  position: fixed; left: 16px; top: 12px;
+  flex-direction: row; gap: 10px;
   z-index: 25; pointer-events: auto;
 }
 #dialogue-box.console-only .gauge,
@@ -604,6 +666,60 @@ body {
 #dialogue-box.console-only #btn-pouch::before {
   width: 128%;
 }
+/* Mapa cartográfico: só a arte e os distritos clicáveis. A UX da Resh
+   (placa de local, Carga Social, Alerta/Tensão, saquinho de Favores e
+   livrinho) é dela, não do ambiente, e volta ao entrar em qualquer
+   distrito, interior ou cena. */
+#dialogue-box.console-only.map-mode #speaker-tag,
+#dialogue-box.console-only.map-mode .nixie-rack,
+#dialogue-box.console-only.map-mode .risk-gauges,
+#dialogue-box.console-only.map-mode #btn-pouch,
+#dialogue-box.console-only.map-mode #btn-book {
+  display: none;
+}
+/* Cena de diálogo: a HUD da Resh NÃO recolhe (decisão do Rui, vale pra
+   qualquer cena, não só pros encontros). Em cena, a engine fixa Carga
+   Social, saquinho e livrinho nas bordas da tela (classe hud-pinned,
+   elementos reparentados pro #stage), nas mesmas posições da
+   exploração — nada de instrumento pendurado fora da caixa. Exceção:
+   durante a NARRAÇÃO os três somem (regra narration-mode, abaixo).
+   A regra do mapa (map-mode, acima) segue valendo: lá eles somem. */
+.nixie-rack.hud-pinned {
+  position: fixed; top: 12px; right: 102px;
+  z-index: 25; pointer-events: auto;
+}
+#btn-pouch.hud-pinned {
+  position: fixed; right: 20px; top: calc(50% - 62px); bottom: auto;
+  transform: translateY(-50%);
+  width: 64px; height: 60px;
+  z-index: 25;
+}
+#btn-book.hud-pinned {
+  position: fixed; right: 20px; top: calc(50% + 48px); bottom: auto;
+  transform: translateY(-50%);
+  width: 64px; height: 70px;
+  z-index: 25;
+}
+#btn-pouch.hud-pinned:hover,
+#btn-book.hud-pinned:hover {
+  transform: translateY(calc(-50% - 3px)) rotate(-1.5deg);
+}
+#btn-book.hud-pinned::before,
+#btn-pouch.hud-pinned::before {
+  width: 128%;
+}
+/* Narração não tem dono: sem plaquinha de nome, e o texto roda
+   centralizado na caixa. Falas de personagem seguem com a tag e
+   alinhadas à esquerda; as escolhas não mudam. */
+#dialogue-box.speaker-narrador #speaker-tag { display: none; }
+#dialogue-box.speaker-narrador #dialogue-text { text-align: center; }
+/* Narração limpa (correção do Rui, 01/jan): durante a narração os três
+   componentes da HUD somem — só o texto centralizado, sem Carga Social,
+   sem saquinho, sem livrinho. Em diálogo com personagem (sem a classe
+   narration-mode no stage) eles permanecem nas bordas, hud-pinned. */
+#stage.narration-mode .nixie-rack.hud-pinned,
+#stage.narration-mode #btn-pouch.hud-pinned,
+#stage.narration-mode #btn-book.hud-pinned { display: none; }
 #choices-list { display: flex; flex-direction: column; gap: 7px; transition: opacity 0.28s ease; }
 .choice-btn {
   text-align: left; background: rgba(226,210,181,0.85); color: var(--ink);
@@ -688,6 +804,19 @@ body {
   padding: 0 7px; border-radius: 10px; font-size: 11px;
 }
 #btn-book.has-new .pill { background: #ffb02e; animation: pillPulse 1.6s ease-in-out infinite; }
+/* Pulso do livrinho quando uma hipótese nova nasce (3d): placeholder
+   elegante da CG dela anotando — brilho no botão e o caderno cresce um
+   instante, duas vezes, e para. Ver onNewHypothesis em engine.js. */
+#btn-book.hyp-pulse { animation: hypPulseGlow 0.85s ease-in-out 2; }
+@keyframes hypPulseGlow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.45) drop-shadow(0 0 14px rgba(255, 214, 120, 0.95)); }
+}
+#btn-book.hyp-pulse img { animation: hypPulseGrow 0.85s ease-in-out 2; }
+@keyframes hypPulseGrow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.13); }
+}
 @keyframes pillPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 .btn-primary {
   background: var(--ink); color: var(--paper); border: 1.5px solid var(--brass);
@@ -1078,13 +1207,19 @@ body {
   #hud-focus-pill { max-width: 82vw; font-size: 11px; padding: 3px 10px; }
   #hud-focus-pill.exploring { top: 76px; }
   #dialogue-box.console-only .nixie-rack { top: 48px; right: 10px; }
-  #dialogue-box.console-only .risk-gauges { left: 8px; top: auto; bottom: 16px; transform: none; flex-direction: row; gap: 8px; }
+  #dialogue-box.console-only .risk-gauges { left: 8px; top: 8px; bottom: auto; transform: none; flex-direction: row; gap: 8px; }
   #dialogue-box.console-only .gauge,
   #dialogue-box.console-only .gauge-dial { width: 48px; height: 48px; }
   #dialogue-box.console-only #btn-pouch { right: 12px; top: auto; bottom: 78px; transform: none; width: 48px; height: 46px; }
   #dialogue-box.console-only #btn-book { right: 12px; top: auto; bottom: 16px; transform: none; width: 48px; height: 52px; }
   #dialogue-box.console-only #btn-pouch:hover,
   #dialogue-box.console-only #btn-book:hover { transform: translateY(-2px); }
+  /* Cena no celular: a HUD fixada segue as mesmas posições da exploração */
+  .nixie-rack.hud-pinned { top: 48px; right: 10px; }
+  #btn-pouch.hud-pinned { right: 12px; top: auto; bottom: 78px; transform: none; width: 48px; height: 46px; }
+  #btn-book.hud-pinned { right: 12px; top: auto; bottom: 16px; transform: none; width: 48px; height: 52px; }
+  #btn-pouch.hud-pinned:hover,
+  #btn-book.hud-pinned:hover { transform: translateY(-2px); }
   #dialogue-inner { margin: -28px -22px -24px; }
   .frame-corner { width: 108px; }
   .corner-tl { top: -62px; left: -62px; }
@@ -1317,6 +1452,12 @@ body {
   .title-btn { min-width: 185px; font-size: 16px; padding: 11px 28px 11px 20px; }
   .title-btn-gear { width: 20px; height: 20px; }
 }
+
+/* Máscara de runas: a escrita do mundo (texto da caixa e conteúdo do
+   livrinho) nasce em runa e a tradução troca pra letra normal no
+   lugar. A classe .rune só troca a fonte do caractere mascarado; o
+   texto de verdade continua sendo o português (ver engine.js). */
+.rune { font-family: "Noto Sans Runic", serif; }
 
 @media (prefers-reduced-motion: reduce) {
   .gear-img, #scene-bg, #portrait-img, #btn-book.has-new .pill,

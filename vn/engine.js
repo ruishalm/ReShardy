@@ -1,6 +1,72 @@
 (() => {
   const SAVE_KEY = "reshardy_vn_save_v1";
 
+  // Máscara de runas (spec fechada com o Rui no protótipo v7): o texto
+  // de verdade do jogo continua sendo o português; a runa é uma
+  // máscara VISUAL aplicada na renderização, nunca no conteúdo —
+  // nenhum arquivo de história muda. A escrita do mundo (texto da
+  // caixa de diálogo e o conteúdo escrito do livrinho) nasce em runa
+  // e a tradução troca cada caractere pra letra normal NO LUGAR.
+  // Sistema nunca usa máscara: botões, escolhas, menus, HUD, tags de
+  // falante e títulos ficam sempre limpos.
+  // A tabela abaixo é a do protótipo aprovado (letra→runa simples,
+  // acento dobra pra runa base, ç→ᛋ, dígito/pontuação intactos) e
+  // mora SÓ nesta constante: quando a tabela definitiva pelas regras
+  // de conversão do Grimorium vier, troca-se aqui e mais nada.
+  const RUNE_MAP = {
+    a: "ᚨ", b: "ᛒ", c: "ᚲ", d: "ᛞ", e: "ᛖ", f: "ᚠ", g: "ᚷ", h: "ᚺ",
+    i: "ᛁ", j: "ᛁ", k: "ᚲ", l: "ᛚ", m: "ᛗ", n: "ᚾ", o: "ᛟ", p: "ᛈ",
+    q: "ᚲ", r: "ᚱ", s: "ᛋ", t: "ᛏ", u: "ᚢ", v: "ᚹ", w: "ᚹ", x: "ᛪ",
+    y: "ᚤ", z: "ᛉ", "ç": "ᛋ"
+  };
+  const RUNE_ACC = {
+    "á": "ᚨ", "à": "ᚨ", "â": "ᚨ", "ã": "ᚨ", "é": "ᛖ", "ê": "ᛖ",
+    "í": "ᛁ", "ó": "ᛟ", "ô": "ᛟ", "õ": "ᛟ", "ú": "ᚢ", "ü": "ᚢ"
+  };
+  const RUNE_WINDOW = 4;
+  const LETTER_RE = /[A-Za-zÀ-ÿçÇ]/;
+
+  function maskChar(ch) {
+    if (ch === " " || ch === "\n") return ch;
+    const low = ch.toLowerCase();
+    if (RUNE_ACC[low]) return RUNE_ACC[low];
+    if (RUNE_MAP[low]) return RUNE_MAP[low];
+    return ch;
+  }
+
+  function maskText(t) {
+    let s = "";
+    for (let i = 0; i < t.length; i++) s += maskChar(t[i]);
+    return s;
+  }
+
+  function reducedMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  // Preferência da máscara: mora numa chave própria de preferências,
+  // separada do save — reiniciar o Dia 1 não desliga a opção do
+  // jogador, e o formato do save não muda. Padrão: ligada.
+  // Reduced-motion ativo: a máscara não anima nada — o texto aparece
+  // direto no final, em português normal.
+  const PREFS_KEY = "reshardy_vn_prefs_v1";
+  let runeMaskOn = true;
+  try {
+    const rawPrefs = localStorage.getItem(PREFS_KEY);
+    if (rawPrefs) {
+      const prefs = JSON.parse(rawPrefs);
+      if (typeof prefs.runeMask === "boolean") runeMaskOn = prefs.runeMask;
+    }
+  } catch (_) {}
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ runeMask: runeMaskOn }));
+    } catch (_) {}
+  }
+  function runeActive() {
+    return runeMaskOn && !reducedMotion();
+  }
+
   const defaultState = () => ({
     day: 1,
     periodIndex: 0, // 0: manha, 1: tarde, 2: noite
@@ -10,6 +76,7 @@
     tools: 100,
     alert: 0,
     tension: 0,
+    gaugesUnlocked: false,
     trustColetores: 0,
     bag: [],
     interior: null,
@@ -49,6 +116,11 @@
     hudAlertNeedle: document.getElementById("hud-alert-needle"),
     hudTensionNum: document.getElementById("hud-tension-num"),
     hudTensionNeedle: document.getElementById("hud-tension-needle"),
+    hudAlertGauge: document.getElementById("hud-alert-gauge"),
+    hudTensionGauge: document.getElementById("hud-tension-gauge"),
+    riskGauges: document.querySelector(".risk-gauges"),
+    gaugeReveal: document.getElementById("gauge-reveal"),
+    gaugeRevealNeedle: document.getElementById("gauge-reveal-needle"),
     nixieRack: document.getElementById("nixie-rack"),
     gearSet: document.getElementById("gear-set"),
     hypCount: document.getElementById("hyp-count"),
@@ -158,8 +230,190 @@
     recomputeHypStage(h);
   }
 
+  // Alerta/Tensão form a single HUD block that only exists once Resh starts
+  // investigating the Cog (story effect unlockGauges, fired at evento_zoio_5,
+  // when she writes the first Cog hypothesis in her notebook). Before that
+  // she is a regular citizen and neither gauge is a concern of hers. Once
+  // unlocked, the block stays visible for good (persisted in the save).
+  let gaugeRevealPlaying = false;
+
+  function hasInvestigationMarkers() {
+    const cogHyps = ["hyp_olhou_olho", "hyp_cristal_gasto", "hyp_outros_cogs", "hyp_sabotagem"];
+    if (state.hypotheses.some((h) => cogHyps.includes(h.id))) return true;
+    // Saves made with the short-lived per-gauge reveal also count as unlocked.
+    if (state.gaugesRevealed && (state.gaugesRevealed.alert || state.gaugesRevealed.tension)) return true;
+    return Boolean(state.flags.tornoTestedHyp || state.flags.confirmedCogCenter || state.flags.velhoFalouCog);
+  }
+
+  function updateGaugeUnlock() {
+    if (!state.gaugesUnlocked && hasInvestigationMarkers()) state.gaugesUnlocked = true;
+  }
+
+  // Reveal moment: a big gauge sweeps up through the color zones and back
+  // to green, then the card shrinks toward the gauges' corner of the HUD
+  // and the real block appears in place. Reduced motion: no overlay at
+  // all, the block simply shows up in the HUD.
+  function playGaugeReveal() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      renderHud();
+      return;
+    }
+    gaugeRevealPlaying = true;
+    renderHud();
+    const ov = els.gaugeReveal;
+    const needle = els.gaugeRevealNeedle;
+    ov.classList.remove("hidden", "settling");
+    needle.style.animation = "none";
+    void needle.offsetWidth;
+    needle.style.animation = "";
+    setTimeout(() => {
+      ov.classList.add("settling");
+      setTimeout(() => {
+        ov.classList.add("hidden");
+        ov.classList.remove("settling");
+        gaugeRevealPlaying = false;
+        renderHud();
+      }, 700);
+    }, 1700);
+  }
+
+  // CG dela anotando (3d): hipótese NOVA levantada mostra a Resh
+  // anotando no livrinho. A CG entra sobre a cena, fecha como um
+  // caderno, encolhe e voa até o ícone do livrinho, e termina no pulso
+  // do ícone. Dispara só na CRIAÇÃO de hipótese; atualizar hipótese que
+  // já existe (evidência nova, mudança de score) não chama.
+  // A expressão varia com o tom da hipótese (família de artes 49e que
+  // o Rui aprovou): ligada ao Cog/Zóio (o olhar dela) → assustada;
+  // os outros Cogs → séria; criada já confirmada → sorriso; já
+  // descartada → triste; investigação comum e ofício → base
+  // concentrada. Sem repetir a mesma expressão duas vezes seguidas
+  // (cai pra base). O mapeamento fino espera um campo de tom nos dados
+  // das hipóteses; por enquanto a regra lê id/kind/stage, que é o
+  // sinal que existe. Se a cena atual já tem CG própria (Zóio, props),
+  // a anotação não disputa a camada: fica só o pulso.
+  // prefers-reduced-motion: sem CG voando — só o pulso.
+  const NOTE_CG = {
+    base: "assets/cg/resh-anotando.webp",
+    seria: "assets/cg/resh-anotando-seria.webp",
+    assustada: "assets/cg/resh-anotando-assustada.webp",
+    triste: "assets/cg/resh-anotando-triste.webp",
+    sorriso: "assets/cg/resh-anotando-sorriso.webp"
+  };
+  let lastNoteExpression = null;
+  let noteCgPlaying = false;
+  let noteCgPortraitSnapshot = null;
+  let noteCgSceneId = null;
+
+  function noteExpressionFor(h) {
+    if (!h) return "base";
+    if (h.stage === "confirmed") return "sorriso";
+    if (h.stage === "discarded") return "triste";
+    if (h.id === "hyp_olhou_olho") return "assustada";
+    if (h.id === "hyp_outros_cogs") return "seria";
+    return "base";
+  }
+
+  function onNewHypothesis(h) {
+    playNoteCg(h, () => {
+      els.btnBook.classList.remove("hyp-pulse");
+      void els.btnBook.offsetWidth;
+      els.btnBook.classList.add("hyp-pulse");
+      setTimeout(() => els.btnBook.classList.remove("hyp-pulse"), 1750);
+    });
+  }
+
+  function playNoteCg(h, done) {
+    const scene = window.KORBIA_SCENES[state.currentScene];
+    if (noteCgPlaying || (scene && scene.cg)) { done(); return; }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
+    let expr = noteExpressionFor(h);
+    if (expr === lastNoteExpression && expr !== "base") expr = "base";
+    lastNoteExpression = expr;
+    noteCgPlaying = true;
+    // A exibição espera o fim da renderização da cena atual: quem chama
+    // é o applyEffects, e o startScene ainda vai mexer na camada de CG
+    // depois dele (esconderia a anotação recém-aberta). Também espera a
+    // revelação dos gauges terminar quando os dois beats caem na mesma
+    // cena (evento_zoio_5 levanta a hipótese e destrava os gauges).
+    let noteCgWaited = 0;
+    const noteCgShow = () => {
+      if (gaugeRevealPlaying && noteCgWaited < 4000) {
+        noteCgWaited += 250;
+        setTimeout(noteCgShow, 250);
+        return;
+      }
+      if (noteCgSceneBusy()) { noteCgPlaying = false; done(); return; }
+      noteCgSceneId = state.currentScene;
+      noteCgPortraitSnapshot = {
+        layerClass: els.portraitLayer.className,
+        imgSrc: els.portraitImg.src,
+        imgClass: els.portraitImg.className,
+        faceScale: els.portraitImg.style.getPropertyValue("--face-scale"),
+        faceX: els.portraitImg.style.getPropertyValue("--face-x"),
+        faceY: els.portraitImg.style.getPropertyValue("--face-y")
+      };
+      els.portraitLayer.className = "hidden";
+      els.cgImg.src = NOTE_CG[expr];
+      els.cgLayer.classList.remove("hidden", "cg-stare", "cg-insert", "cg-prop", "cg-enter");
+      void els.cgLayer.offsetWidth;
+      els.cgLayer.classList.add("cg-enter");
+      // Segura o beat da anotação, fecha como um caderno e voa pro ícone.
+      setTimeout(() => {
+        if (noteCgSceneBusy()) { resetNoteCg(); done(); return; }
+        els.cgImg.classList.add("cg-note-close");
+        setTimeout(() => flyNoteCgToBook(done), 400);
+      }, 1500);
+    };
+    setTimeout(noteCgShow, 60);
+  }
+
+  function noteCgSceneBusy() {
+    const scene = window.KORBIA_SCENES[state.currentScene];
+    return Boolean(scene && scene.cg);
+  }
+
+  function resetNoteCg() {
+    els.cgImg.classList.remove("cg-note-close");
+    els.cgImg.style.transition = "";
+    els.cgImg.style.transform = "";
+    els.cgImg.style.opacity = "";
+    noteCgPlaying = false;
+    // Devolve o retrato da cena, se ainda for a mesma cena: a anotação
+    // o esconde durante a exibição, como as CGs de cena fazem.
+    if (noteCgPortraitSnapshot && state.currentScene === noteCgSceneId) {
+      const snap = noteCgPortraitSnapshot;
+      els.portraitImg.src = snap.imgSrc;
+      els.portraitImg.className = snap.imgClass;
+      els.portraitImg.style.setProperty("--face-scale", snap.faceScale);
+      els.portraitImg.style.setProperty("--face-x", snap.faceX);
+      els.portraitImg.style.setProperty("--face-y", snap.faceY);
+      els.portraitLayer.className = snap.layerClass;
+    }
+    noteCgPortraitSnapshot = null;
+    noteCgSceneId = null;
+  }
+
+  function flyNoteCgToBook(done) {
+    const img = els.cgImg;
+    const a = img.getBoundingClientRect();
+    const b = els.btnBook.getBoundingClientRect();
+    const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+    const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+    const scale = Math.max(0.04, Math.min(b.width / a.width, b.height / a.height));
+    img.style.transition = "transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease";
+    img.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    img.style.opacity = "0.25";
+    setTimeout(() => {
+      els.cgLayer.classList.add("hidden");
+      els.cgLayer.classList.remove("cg-enter");
+      resetNoteCg();
+      done();
+    }, 720);
+  }
+
   function applyEffects(eff) {
     if (!eff) return;
+    const hypCountBefore = state.hypotheses.length;
     if (typeof eff.battery === "number") {
       state.battery = Math.max(0, Math.min(5, state.battery + eff.battery));
     }
@@ -177,6 +431,10 @@
     }
     if (typeof eff.tension === "number") {
       state.tension = Math.max(0, Math.min(3, state.tension + eff.tension));
+    }
+    if (eff.unlockGauges && !state.gaugesUnlocked) {
+      state.gaugesUnlocked = true;
+      playGaugeReveal();
     }
     if (typeof eff.trustColetores === "number") {
       state.trustColetores += eff.trustColetores;
@@ -201,6 +459,9 @@
       eff.hypEvidences.forEach((ev) => addHypEvidence(ev));
     }
     if (eff.focusHyp) state.focusedHypId = eff.focusHyp;
+    if (state.hypotheses.length > hypCountBefore) {
+      onNewHypothesis(state.hypotheses[state.hypotheses.length - 1]);
+    }
     if (eff.advancePeriod && state.periodIndex < 2) {
       state.periodIndex += 1;
     }
@@ -329,6 +590,11 @@
     els.hudAlertNeedle.style.transform = `rotate(${needleAngle(state.alert)}deg)`;
     els.hudTensionNum.textContent = String(state.tension);
     els.hudTensionNeedle.style.transform = `rotate(${needleAngle(state.tension)}deg)`;
+    updateGaugeUnlock();
+    const gaugesVisible = state.gaugesUnlocked && !gaugeRevealPlaying;
+    els.hudAlertGauge.classList.toggle("hidden", !gaugesVisible);
+    els.hudTensionGauge.classList.toggle("hidden", !gaugesVisible);
+    els.riskGauges.classList.toggle("hidden", !gaugesVisible);
 
     els.favorsCount.textContent = String(state.favors);
     els.btnPouch.setAttribute("aria-label", `Favores: ${state.favors}. Abrir os inventários`);
@@ -358,6 +624,37 @@
     }
   }
 
+  function escHtmlChar(ch) {
+    if (ch === "&") return "&amp;";
+    if (ch === "<") return "&lt;";
+    if (ch === ">") return "&gt;";
+    return ch;
+  }
+
+  // Digitação com a máscara: cada letra nasce em runa e fica uma
+  // janela de RUNE_WINDOW caracteres em runa na frente da onda, na
+  // mesma velocidade da digitação; quando a onda passa, o caractere
+  // troca pra letra normal no lugar (substituição posição a posição,
+  // nunca apagar e redigitar). Sem máscara ou com reduced-motion,
+  // cai pro textContent de sempre. Completar a frase (clique) cai no
+  // stopTyping, que entrega o texto final já traduzido.
+  function renderTyped(upto) {
+    if (!runeActive()) {
+      els.dialogueText.textContent = fullText.slice(0, upto);
+      return;
+    }
+    let html = "";
+    for (let i = 0; i < upto; i++) {
+      const ch = fullText[i];
+      if (i >= upto - RUNE_WINDOW && LETTER_RE.test(ch)) {
+        html += `<span class="rune">${maskChar(ch)}</span>`;
+      } else {
+        html += escHtmlChar(ch);
+      }
+    }
+    els.dialogueText.innerHTML = html;
+  }
+
   function typeText(text, onDone) {
     if (typeTimer) clearInterval(typeTimer);
     fullText = text;
@@ -370,7 +667,7 @@
       if (idx >= fullText.length) {
         stopTyping(onDone);
       } else {
-        els.dialogueText.textContent = fullText.slice(0, idx);
+        renderTyped(idx);
       }
     }, 18);
   }
@@ -498,16 +795,18 @@
     els.roomProps.classList.remove("hidden");
     els.roomProps.innerHTML = "";
     const props = (window.KORBIA_WORLD.roomProps && window.KORBIA_WORLD.roomProps[bgSrc]) || [];
+    const anchors = (window.KORBIA_WORLD.roomPropAnchors && window.KORBIA_WORLD.roomPropAnchors[bgSrc]) || {};
     const extraGlows = [];
     props.forEach((p) => {
       if (!hasBag(p.id)) return;
+      const pos = (p.anchor && anchors[p.anchor]) || p;
       const img = document.createElement("img");
       img.className = "room-prop";
       img.src = p.src;
       img.alt = p.name || p.id;
-      img.style.left = `${p.x}%`;
-      img.style.top = `${p.y}%`;
-      img.style.height = `${p.h}%`;
+      img.style.left = `${pos.x}%`;
+      img.style.top = `${pos.y}%`;
+      img.style.height = `${pos.h}%`;
       els.roomProps.appendChild(img);
       if (p.nightGlow) extraGlows.push(p.nightGlow);
     });
@@ -517,6 +816,72 @@
   function renderDistrict(districtId) {
     state.interior = null;
     renderExploration(window.KORBIA_WORLD.districts[districtId], districtId, false);
+    maybeAutomatoEncounter(lastLocationKey, `distrito:${districtId}`, districtId);
+    lastLocationKey = `distrito:${districtId}`;
+  }
+
+  // Encontros com Automáticos no dia a dia: é assim que o jogo os
+  // apresenta, andando pela cidade, sem parágrafo expositivo. Ao entrar
+  // ou sair de algum lugar (troca de distrito, entrada ou saída de
+  // interior), às vezes um deles para na frente dela: o cristal do
+  // peito amplia o brilho, as engrenagens aceleram (ela sabe que ele
+  // está analisando ela) e então ele segue o caminho dele, retirando
+  // ela gentilmente do caminho. Automático não tem falas; os beats são
+  // do Narrador com o retrato dele, e quem fala e reage é a Resh.
+  // Frequência (regra do Rui): base de 1 encontro a cada 2 dias, e ela
+  // sobe junto com o Alerta dela (o "Alerta dos Autômatos" da HUD):
+  //   Alerta 0 → no máx. 1 por janela de 2 dias · chance 25%/transição
+  //   Alerta 1 → no máx. 1 por dia              · chance 30%/transição
+  //   Alerta 2 → no máx. 2 por dia              · chance 35%/transição
+  //   Alerta 3 → no máx. 3 por dia              · chance 40%/transição
+  // Travas: nunca em transições seguidas, nunca a mesma variante duas
+  // vezes seguidas, nunca no mapa (o encontro é ao CHEGAR no lugar),
+  // nunca no meio de cena (só dispara na exploração; fim de conversa
+  // volta pro mesmo lugar e o guarda de chave igual barra). A contagem
+  // mora em state.flags, então sobrevive ao save.
+  const AUTOMATO_BUDGET = [
+    { maxPerDay: 1, minGapDays: 2, chance: 0.25 },
+    { maxPerDay: 1, minGapDays: 0, chance: 0.30 },
+    { maxPerDay: 2, minGapDays: 0, chance: 0.35 },
+    { maxPerDay: 3, minGapDays: 0, chance: 0.40 }
+  ];
+  const AUTOMATO_VARIANTS = [
+    "encontro_automato_passarela",
+    "encontro_automato_casco",
+    "encontro_automato_carga"
+  ];
+  let lastLocationKey = null;
+  let transitionsSinceEncounter = 99;
+
+  function automatoBudget() {
+    return AUTOMATO_BUDGET[Math.max(0, Math.min(3, state.alert))];
+  }
+
+  function automatoEncountersToday() {
+    return state.flags.automatoDia === state.day ? (state.flags.automatoHoje || 0) : 0;
+  }
+
+  function maybeAutomatoEncounter(prevKey, nextKey, nextDistrict) {
+    if (!prevKey || prevKey === nextKey) return;
+    transitionsSinceEncounter += 1;
+    if (nextDistrict === "mapa") return;
+    if (transitionsSinceEncounter < 2) return;
+    const budget = automatoBudget();
+    if (automatoEncountersToday() >= budget.maxPerDay) return;
+    if (budget.minGapDays > 0
+        && state.flags.automatoUltimoDia
+        && state.day - state.flags.automatoUltimoDia < budget.minGapDays) return;
+    if (Math.random() >= budget.chance) return;
+    state.flags.automatoDia = state.day;
+    state.flags.automatoHoje = automatoEncountersToday() + 1;
+    state.flags.automatoUltimoDia = state.day;
+    transitionsSinceEncounter = 0;
+    let idx = Math.floor(Math.random() * AUTOMATO_VARIANTS.length);
+    if (AUTOMATO_VARIANTS.length > 1 && idx === state.flags.automatoUltimaVariante) {
+      idx = (idx + 1) % AUTOMATO_VARIANTS.length;
+    }
+    state.flags.automatoUltimaVariante = idx;
+    startScene(AUTOMATO_VARIANTS[idx]);
   }
 
   function renderInterior(interiorId) {
@@ -533,6 +898,37 @@
       lights: (window.KORBIA_WORLD.interiorLights && window.KORBIA_WORLD.interiorLights[interior.bg]) || [],
       hotspots: interior.hotspots
     }, null, true);
+    maybeAutomatoEncounter(lastLocationKey, `interior:${interiorId}`, interior.district);
+    lastLocationKey = `interior:${interiorId}`;
+  }
+
+  // HUD da Resh em cena de diálogo (decisão do Rui): Carga Social,
+  // saquinho e livrinho NÃO recolhem junto da caixa — em cena eles ficam
+  // fixos nas bordas da tela, nas mesmas posições da exploração. Como a
+  // caixa tem transform (e transform em ancestral vira a referência do
+  // position:fixed dos filhos), em cena os três elementos são
+  // reparentados pro #stage com a classe hud-pinned; na exploração
+  // voltam pros lugares de origem dentro da caixa.
+  const hudHome = { nixie: null, pouch: null, book: null };
+  function pinHudToStage() {
+    if (!hudHome.nixie) {
+      hudHome.nixie = els.nixieRack.parentElement;
+      hudHome.pouch = els.btnPouch.parentElement;
+      hudHome.book = els.btnBook.parentElement;
+    }
+    for (const el of [els.nixieRack, els.btnPouch, els.btnBook]) {
+      el.classList.add("hud-pinned");
+      if (el.parentElement !== els.stage) els.stage.appendChild(el);
+    }
+  }
+  function restoreHudToBox() {
+    if (!hudHome.nixie) return;
+    els.nixieRack.classList.remove("hud-pinned");
+    els.btnPouch.classList.remove("hud-pinned");
+    els.btnBook.classList.remove("hud-pinned");
+    if (els.nixieRack.parentElement !== hudHome.nixie) hudHome.nixie.appendChild(els.nixieRack);
+    if (els.btnPouch.parentElement !== hudHome.pouch) hudHome.pouch.appendChild(els.btnPouch);
+    if (els.btnBook.parentElement !== hudHome.book) hudHome.book.appendChild(els.btnBook);
   }
 
   function renderExploration(dist, districtId, isInteriorPlace) {
@@ -681,6 +1077,14 @@
     els.dialogueBox.classList.remove("box-enter");
     els.stage.classList.add("exploring");
     els.dialogueBox.classList.add("console-only");
+    els.dialogueBox.classList.remove("speaker-narrador");
+    els.stage.classList.remove("narration-mode");
+    restoreHudToBox();
+    // No mapa cartográfico some a UX da Resh (placa de local, Carga Social,
+    // gauges, saquinho e livrinho): o mapa é o ambiente, não o console dela.
+    // Cenas (inclusive a narração de abertura sobre a arte de Korbia) nunca
+    // passam por aqui, então o texto roda inteiro antes do mapa limpar.
+    els.dialogueBox.classList.toggle("map-mode", districtId === "mapa");
     els.speakerTag.textContent = dist.name;
     els.dialogueText.textContent = districtId === "mapa"
       ? "Escolha um distrito no mapa para viajar até lá."
@@ -763,7 +1167,13 @@
         const shouldFlip = typeof scene.flip === "boolean"
           ? scene.flip
           : (pos === "right" && facing === "right") || (pos === "left" && facing === "left");
-        const nextKey = `${scene.portrait}|${pos}|${shouldFlip}`;
+        // Monólogo (solo: true nos dados da cena): pensamento pede rosto,
+        // não torso. O enquadramento é CSS sobre o sprite existente, com
+        // zoom/origem por retrato vindos de portraitFace no world.js.
+        const faceFrame = scene.solo
+          ? (window.KORBIA_WORLD.portraitFace && window.KORBIA_WORLD.portraitFace[scene.portrait])
+          : null;
+        const nextKey = `${scene.portrait}|${pos}|${shouldFlip}|${faceFrame ? "face" : "torso"}`;
         els.portraitImg.src = portraitSrc;
         els.portraitImg.classList.toggle("flipped", shouldFlip);
         if (nextKey !== activePortraitKey || els.portraitLayer.classList.contains("hidden")) {
@@ -777,6 +1187,13 @@
         } else {
           els.portraitLayer.className = `pos-${pos}`;
         }
+        els.portraitLayer.classList.toggle("crystal-pulse", Boolean(scene.crystalPulse));
+        els.portraitLayer.classList.toggle("solo-face", Boolean(faceFrame));
+        if (faceFrame) {
+          els.portraitImg.style.setProperty("--face-scale", faceFrame.scale);
+          els.portraitImg.style.setProperty("--face-x", `${faceFrame.x}%`);
+          els.portraitImg.style.setProperty("--face-y", `${faceFrame.y}%`);
+        }
       } else {
         activePortraitKey = null;
         els.portraitLayer.className = "hidden";
@@ -785,6 +1202,8 @@
 
     els.stage.classList.remove("exploring");
     els.dialogueBox.classList.remove("console-only");
+    els.dialogueBox.classList.remove("map-mode");
+    pinHudToStage();
     if (wasExploring) {
       els.dialogueBox.classList.remove("box-enter");
       void els.dialogueBox.offsetWidth;
@@ -792,6 +1211,16 @@
     }
     const distNow = window.KORBIA_WORLD.districts[state.district];
     els.speakerTag.textContent = scene.speaker || (distNow ? distNow.name : "Korbia");
+    // Narração não tem dono (decisão do Rui): sem plaquinha de nome e com
+    // o texto centralizado na caixa — a classe speaker-narrador resolve
+    // as duas coisas no CSS. "Korbia" é a mesma voz narrativa da abertura.
+    const isNarration = scene.speaker === "Narrador" || scene.speaker === "Korbia";
+    els.dialogueBox.classList.toggle("speaker-narrador", isNarration);
+    // Narração limpa (correção do Rui): durante a narração a HUD da Resh
+    // some — Carga Social, saquinho e livrinho ocultos; em diálogo com
+    // personagem eles voltam. Os três vivem reparentados no #stage, então
+    // o sinal vai numa classe do stage e o CSS resolve a ocultação.
+    els.stage.classList.toggle("narration-mode", isNarration);
 
     const txt = typeof scene.text === "function" ? scene.text() : scene.text;
     els.choicesList.innerHTML = "";
@@ -1205,8 +1634,8 @@
         const order = getDailyOrder();
         const f = state.flags;
         const tasks = [
-          { label: "Pegar pasta do dia no quarto (Sul)", done: Boolean(f.carregouPastaHoje || hasBag("pasta_nutritiva") || f.comeuHoje) },
-          { label: "Comer hoje (Balão-Lámen recupera +2 energia)", done: Boolean(f.comeuHoje) },
+          { label: "Pegar pasta do dia no quarto do Sul", done: Boolean(f.carregouPastaHoje || hasBag("pasta_nutritiva") || f.comeuHoje) },
+          { label: "Comer hoje no Balão-Lámen · +2 de Carga Social", done: Boolean(f.comeuHoje) },
           { label: `Encomenda do Sr. Torno: ${order.name}`, done: Boolean(f.entregouPecaHoje) },
           { label: "Um bico pela cidade", done: Boolean(f.helpedRebitToday || f.helpedColetoresToday || f.helpedVarekToday || f.helpedSulToday || f.triagemOrinHoje) }
         ];
@@ -1348,6 +1777,89 @@
       if (prev) prev.addEventListener("click", () => { invSpread -= 1; renderBook(); });
       if (next) next.addEventListener("click", () => { invSpread += 1; renderBook(); });
     }
+    prepareBookMask();
+  }
+
+  // Máscara de runas no livrinho: com ele aberto, o texto escrito dela
+  // aparece TODO em runas, parado, sem animação de abertura; depois de
+  // uma pausa curta, uma varredura rápida substitui letra por letra no
+  // lugar (janela de RUNE_WINDOW, passo rápido) e os blocos varrem
+  // SIMULTANEAMENTE, cada um na sua linha — do jeito que o Rui aprovou
+  // no protótipo. Roda a cada abertura e a cada re-render do caderno
+  // (troca de aba, seguir hipótese, virar página do inventário).
+  // Só o texto escrito entra: botões do caderno (seguir, virar página,
+  // cartões do mapa), os desenhos em SVG e os símbolos de controle
+  // (✓/☐ do bloco do dia, número de página) ficam de fora — sistema
+  // não usa máscara. Desligada ou reduced-motion: texto normal direto.
+  let bookSweepTimer = null;
+  let bookSweepDelay = null;
+
+  function cancelBookSweep() {
+    if (bookSweepTimer) { clearInterval(bookSweepTimer); bookSweepTimer = null; }
+    if (bookSweepDelay) { clearTimeout(bookSweepDelay); bookSweepDelay = null; }
+  }
+
+  function bookMaskTextNodes() {
+    const skipped = (node) => {
+      let el = node.parentElement;
+      while (el && el !== els.bookContent) {
+        if (el.tagName === "BUTTON" || el.tagName === "SVG") return true;
+        if (el.classList.contains("daily-check") || el.classList.contains("inv-flip")) return true;
+        el = el.parentElement;
+      }
+      return false;
+    };
+    const walker = document.createTreeWalker(els.bookContent, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        return skipped(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    return nodes;
+  }
+
+  function prepareBookMask() {
+    cancelBookSweep();
+    if (!runeActive() || els.bookOverlay.classList.contains("hidden")) return;
+    const blocks = [];
+    bookMaskTextNodes().forEach((node) => {
+      const full = node.nodeValue;
+      const frag = document.createDocumentFragment();
+      const spans = [];
+      for (let i = 0; i < full.length; i++) {
+        const s = document.createElement("span");
+        if (LETTER_RE.test(full[i])) {
+          s.className = "rune";
+          s.textContent = maskChar(full[i]);
+        } else {
+          s.textContent = full[i];
+        }
+        spans.push({ el: s, ch: full[i] });
+        frag.appendChild(s);
+      }
+      node.parentNode.replaceChild(frag, node);
+      blocks.push(spans);
+    });
+    if (!blocks.length) return;
+    const maxLen = Math.max.apply(null, blocks.map((b) => b.length));
+    let i = 0;
+    bookSweepDelay = setTimeout(() => {
+      bookSweepDelay = null;
+      bookSweepTimer = setInterval(() => {
+        blocks.forEach((spans) => {
+          const from = Math.max(0, i - RUNE_WINDOW);
+          const to = Math.min(spans.length, i);
+          for (let k = from; k < to; k++) {
+            spans[k].el.className = "";
+            spans[k].el.textContent = spans[k].ch;
+          }
+        });
+        i += 2;
+        if (i - RUNE_WINDOW >= maxLen) cancelBookSweep();
+      }, 16);
+    }, 1100);
   }
 
   function openBook(tab) {
@@ -1357,9 +1869,11 @@
     els.btnBook.classList.remove("has-new");
     renderBook();
     els.bookOverlay.classList.remove("hidden");
+    prepareBookMask();
   }
 
   function closeBook() {
+    cancelBookSweep();
     els.bookOverlay.classList.add("hidden");
   }
 
@@ -1382,6 +1896,7 @@
   // Menu do ESC: salvar, carregar, reiniciar
   function openEsc() {
     els.escMsg.textContent = "";
+    refreshRunesBtn();
     els.escOverlay.classList.remove("hidden");
   }
   function closeEsc() {
@@ -1392,6 +1907,22 @@
   els.escOverlay.addEventListener("click", (e) => {
     if (e.target === els.escOverlay) closeEsc();
   });
+  // Opção da máscara de runas, no menu do ESC junto das outras coisas
+  // de sistema. Vale na hora pros próximos textos e aberturas do
+  // livrinho, e fica salva nas preferências (não no save do jogo).
+  const btnRunes = document.getElementById("do-runes");
+  function refreshRunesBtn() {
+    if (btnRunes) btnRunes.textContent = runeMaskOn ? "Máscara de runas: Ligada" : "Máscara de runas: Desligada";
+  }
+  if (btnRunes) {
+    btnRunes.addEventListener("click", () => {
+      runeMaskOn = !runeMaskOn;
+      savePrefs();
+      refreshRunesBtn();
+      els.escMsg.textContent = runeMaskOn ? "Máscara de runas ligada." : "Máscara de runas desligada.";
+    });
+    refreshRunesBtn();
+  }
   document.getElementById("do-save").addEventListener("click", () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     els.escMsg.textContent = "Progresso salvo!";
@@ -1490,6 +2021,11 @@
 
   // Preload CG frames so cuts (e.g. cabisbaixo -> olho-firme -> cabisbaixo) are instant
   [
+    "assets/cg/resh-anotando.webp",
+    "assets/cg/resh-anotando-seria.webp",
+    "assets/cg/resh-anotando-assustada.webp",
+    "assets/cg/resh-anotando-triste.webp",
+    "assets/cg/resh-anotando-sorriso.webp",
     "assets/cg/zoio-entrega.webp",
     "assets/cg/zoio-cabisbaixo.webp",
     "assets/cg/zoio-olho-firme.webp",
