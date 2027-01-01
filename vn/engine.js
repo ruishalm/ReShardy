@@ -581,6 +581,57 @@
   function renderDistrict(districtId) {
     state.interior = null;
     renderExploration(window.KORBIA_WORLD.districts[districtId], districtId, false);
+    maybeCogBump(lastExploredDistrict, districtId);
+    lastExploredDistrict = districtId;
+  }
+
+  // Trombadas de Cog no dia a dia (3c): presença constante, sem cena nem
+  // parágrafo. Ao trocar de distrito, às vezes um Cog cruza o caminho
+  // dela em marcha: o cristal do implante pulsa uma vez, ele a desloca
+  // gentilmente pro lado e segue em linha reta, sem olhar. É o costume
+  // que faz o olhar do Daro ser choque depois.
+  // Travas pra não virar rotina irritante: nunca duas transições
+  // seguidas, no máximo 2 por período do dia, nunca sobre o mapa (mapa
+  // é papel, não é rua), nunca com prefers-reduced-motion, e nunca no
+  // meio de cena (só roda na exploração, que é quando renderDistrict
+  // muda de distrito de verdade; fim de conversa volta pro mesmo
+  // distrito e não sorteia nada).
+  let lastExploredDistrict = null;
+  let transitionsSinceBump = 99;
+  let bumpPeriodKey = null;
+  let bumpsThisPeriod = 0;
+  let cogBumpTimer = null;
+
+  function maybeCogBump(prevDistrict, nextDistrict) {
+    const periodKey = `${state.day}:${state.periodIndex}`;
+    if (periodKey !== bumpPeriodKey) {
+      bumpPeriodKey = periodKey;
+      bumpsThisPeriod = 0;
+    }
+    transitionsSinceBump += 1;
+    if (!prevDistrict || prevDistrict === nextDistrict) return;
+    if (nextDistrict === "mapa") return;
+    if (transitionsSinceBump < 2) return;
+    if (bumpsThisPeriod >= 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (Math.random() >= 0.22) return;
+    transitionsSinceBump = 0;
+    bumpsThisPeriod += 1;
+    playCogBump();
+  }
+
+  function playCogBump() {
+    const bump = document.getElementById("cog-bump");
+    if (!bump) return;
+    bump.style.setProperty("--bump-dir", Math.random() < 0.5 ? "1" : "-1");
+    bump.classList.remove("hidden", "play");
+    void bump.offsetWidth;
+    bump.classList.add("play");
+    if (cogBumpTimer) clearTimeout(cogBumpTimer);
+    cogBumpTimer = setTimeout(() => {
+      bump.classList.add("hidden");
+      bump.classList.remove("play");
+    }, 3100);
   }
 
   function renderInterior(interiorId) {
