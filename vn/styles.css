@@ -1453,6 +1453,12 @@ body {
   .title-btn-gear { width: 20px; height: 20px; }
 }
 
+/* Máscara de runas: a escrita do mundo (texto da caixa e conteúdo do
+   livrinho) nasce em runa e a tradução troca pra letra normal no
+   lugar. A classe .rune só troca a fonte do caractere mascarado; o
+   texto de verdade continua sendo o português (ver engine.js). */
+.rune { font-family: "Noto Sans Runic", serif; }
+
 @media (prefers-reduced-motion: reduce) {
   .gear-img, #scene-bg, #portrait-img, #btn-book.has-new .pill,
   #speaker-tag::before, #speaker-tag::after, .light-glow,

@@ -1,6 +1,72 @@
 (() => {
   const SAVE_KEY = "reshardy_vn_save_v1";
 
+  // Máscara de runas (spec fechada com o Rui no protótipo v7): o texto
+  // de verdade do jogo continua sendo o português; a runa é uma
+  // máscara VISUAL aplicada na renderização, nunca no conteúdo —
+  // nenhum arquivo de história muda. A escrita do mundo (texto da
+  // caixa de diálogo e o conteúdo escrito do livrinho) nasce em runa
+  // e a tradução troca cada caractere pra letra normal NO LUGAR.
+  // Sistema nunca usa máscara: botões, escolhas, menus, HUD, tags de
+  // falante e títulos ficam sempre limpos.
+  // A tabela abaixo é a do protótipo aprovado (letra→runa simples,
+  // acento dobra pra runa base, ç→ᛋ, dígito/pontuação intactos) e
+  // mora SÓ nesta constante: quando a tabela definitiva pelas regras
+  // de conversão do Grimorium vier, troca-se aqui e mais nada.
+  const RUNE_MAP = {
+    a: "ᚨ", b: "ᛒ", c: "ᚲ", d: "ᛞ", e: "ᛖ", f: "ᚠ", g: "ᚷ", h: "ᚺ",
+    i: "ᛁ", j: "ᛁ", k: "ᚲ", l: "ᛚ", m: "ᛗ", n: "ᚾ", o: "ᛟ", p: "ᛈ",
+    q: "ᚲ", r: "ᚱ", s: "ᛋ", t: "ᛏ", u: "ᚢ", v: "ᚹ", w: "ᚹ", x: "ᛪ",
+    y: "ᚤ", z: "ᛉ", "ç": "ᛋ"
+  };
+  const RUNE_ACC = {
+    "á": "ᚨ", "à": "ᚨ", "â": "ᚨ", "ã": "ᚨ", "é": "ᛖ", "ê": "ᛖ",
+    "í": "ᛁ", "ó": "ᛟ", "ô": "ᛟ", "õ": "ᛟ", "ú": "ᚢ", "ü": "ᚢ"
+  };
+  const RUNE_WINDOW = 4;
+  const LETTER_RE = /[A-Za-zÀ-ÿçÇ]/;
+
+  function maskChar(ch) {
+    if (ch === " " || ch === "\n") return ch;
+    const low = ch.toLowerCase();
+    if (RUNE_ACC[low]) return RUNE_ACC[low];
+    if (RUNE_MAP[low]) return RUNE_MAP[low];
+    return ch;
+  }
+
+  function maskText(t) {
+    let s = "";
+    for (let i = 0; i < t.length; i++) s += maskChar(t[i]);
+    return s;
+  }
+
+  function reducedMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  // Preferência da máscara: mora numa chave própria de preferências,
+  // separada do save — reiniciar o Dia 1 não desliga a opção do
+  // jogador, e o formato do save não muda. Padrão: ligada.
+  // Reduced-motion ativo: a máscara não anima nada — o texto aparece
+  // direto no final, em português normal.
+  const PREFS_KEY = "reshardy_vn_prefs_v1";
+  let runeMaskOn = true;
+  try {
+    const rawPrefs = localStorage.getItem(PREFS_KEY);
+    if (rawPrefs) {
+      const prefs = JSON.parse(rawPrefs);
+      if (typeof prefs.runeMask === "boolean") runeMaskOn = prefs.runeMask;
+    }
+  } catch (_) {}
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ runeMask: runeMaskOn }));
+    } catch (_) {}
+  }
+  function runeActive() {
+    return runeMaskOn && !reducedMotion();
+  }
+
   const defaultState = () => ({
     day: 1,
     periodIndex: 0, // 0: manha, 1: tarde, 2: noite
@@ -558,6 +624,37 @@
     }
   }
 
+  function escHtmlChar(ch) {
+    if (ch === "&") return "&amp;";
+    if (ch === "<") return "&lt;";
+    if (ch === ">") return "&gt;";
+    return ch;
+  }
+
+  // Digitação com a máscara: cada letra nasce em runa e fica uma
+  // janela de RUNE_WINDOW caracteres em runa na frente da onda, na
+  // mesma velocidade da digitação; quando a onda passa, o caractere
+  // troca pra letra normal no lugar (substituição posição a posição,
+  // nunca apagar e redigitar). Sem máscara ou com reduced-motion,
+  // cai pro textContent de sempre. Completar a frase (clique) cai no
+  // stopTyping, que entrega o texto final já traduzido.
+  function renderTyped(upto) {
+    if (!runeActive()) {
+      els.dialogueText.textContent = fullText.slice(0, upto);
+      return;
+    }
+    let html = "";
+    for (let i = 0; i < upto; i++) {
+      const ch = fullText[i];
+      if (i >= upto - RUNE_WINDOW && LETTER_RE.test(ch)) {
+        html += `<span class="rune">${maskChar(ch)}</span>`;
+      } else {
+        html += escHtmlChar(ch);
+      }
+    }
+    els.dialogueText.innerHTML = html;
+  }
+
   function typeText(text, onDone) {
     if (typeTimer) clearInterval(typeTimer);
     fullText = text;
@@ -570,7 +667,7 @@
       if (idx >= fullText.length) {
         stopTyping(onDone);
       } else {
-        els.dialogueText.textContent = fullText.slice(0, idx);
+        renderTyped(idx);
       }
     }, 18);
   }
@@ -1680,6 +1777,89 @@
       if (prev) prev.addEventListener("click", () => { invSpread -= 1; renderBook(); });
       if (next) next.addEventListener("click", () => { invSpread += 1; renderBook(); });
     }
+    prepareBookMask();
+  }
+
+  // Máscara de runas no livrinho: com ele aberto, o texto escrito dela
+  // aparece TODO em runas, parado, sem animação de abertura; depois de
+  // uma pausa curta, uma varredura rápida substitui letra por letra no
+  // lugar (janela de RUNE_WINDOW, passo rápido) e os blocos varrem
+  // SIMULTANEAMENTE, cada um na sua linha — do jeito que o Rui aprovou
+  // no protótipo. Roda a cada abertura e a cada re-render do caderno
+  // (troca de aba, seguir hipótese, virar página do inventário).
+  // Só o texto escrito entra: botões do caderno (seguir, virar página,
+  // cartões do mapa), os desenhos em SVG e os símbolos de controle
+  // (✓/☐ do bloco do dia, número de página) ficam de fora — sistema
+  // não usa máscara. Desligada ou reduced-motion: texto normal direto.
+  let bookSweepTimer = null;
+  let bookSweepDelay = null;
+
+  function cancelBookSweep() {
+    if (bookSweepTimer) { clearInterval(bookSweepTimer); bookSweepTimer = null; }
+    if (bookSweepDelay) { clearTimeout(bookSweepDelay); bookSweepDelay = null; }
+  }
+
+  function bookMaskTextNodes() {
+    const skipped = (node) => {
+      let el = node.parentElement;
+      while (el && el !== els.bookContent) {
+        if (el.tagName === "BUTTON" || el.tagName === "SVG") return true;
+        if (el.classList.contains("daily-check") || el.classList.contains("inv-flip")) return true;
+        el = el.parentElement;
+      }
+      return false;
+    };
+    const walker = document.createTreeWalker(els.bookContent, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        return skipped(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    return nodes;
+  }
+
+  function prepareBookMask() {
+    cancelBookSweep();
+    if (!runeActive() || els.bookOverlay.classList.contains("hidden")) return;
+    const blocks = [];
+    bookMaskTextNodes().forEach((node) => {
+      const full = node.nodeValue;
+      const frag = document.createDocumentFragment();
+      const spans = [];
+      for (let i = 0; i < full.length; i++) {
+        const s = document.createElement("span");
+        if (LETTER_RE.test(full[i])) {
+          s.className = "rune";
+          s.textContent = maskChar(full[i]);
+        } else {
+          s.textContent = full[i];
+        }
+        spans.push({ el: s, ch: full[i] });
+        frag.appendChild(s);
+      }
+      node.parentNode.replaceChild(frag, node);
+      blocks.push(spans);
+    });
+    if (!blocks.length) return;
+    const maxLen = Math.max.apply(null, blocks.map((b) => b.length));
+    let i = 0;
+    bookSweepDelay = setTimeout(() => {
+      bookSweepDelay = null;
+      bookSweepTimer = setInterval(() => {
+        blocks.forEach((spans) => {
+          const from = Math.max(0, i - RUNE_WINDOW);
+          const to = Math.min(spans.length, i);
+          for (let k = from; k < to; k++) {
+            spans[k].el.className = "";
+            spans[k].el.textContent = spans[k].ch;
+          }
+        });
+        i += 2;
+        if (i - RUNE_WINDOW >= maxLen) cancelBookSweep();
+      }, 16);
+    }, 1100);
   }
 
   function openBook(tab) {
@@ -1689,9 +1869,11 @@
     els.btnBook.classList.remove("has-new");
     renderBook();
     els.bookOverlay.classList.remove("hidden");
+    prepareBookMask();
   }
 
   function closeBook() {
+    cancelBookSweep();
     els.bookOverlay.classList.add("hidden");
   }
 
@@ -1714,6 +1896,7 @@
   // Menu do ESC: salvar, carregar, reiniciar
   function openEsc() {
     els.escMsg.textContent = "";
+    refreshRunesBtn();
     els.escOverlay.classList.remove("hidden");
   }
   function closeEsc() {
@@ -1724,6 +1907,22 @@
   els.escOverlay.addEventListener("click", (e) => {
     if (e.target === els.escOverlay) closeEsc();
   });
+  // Opção da máscara de runas, no menu do ESC junto das outras coisas
+  // de sistema. Vale na hora pros próximos textos e aberturas do
+  // livrinho, e fica salva nas preferências (não no save do jogo).
+  const btnRunes = document.getElementById("do-runes");
+  function refreshRunesBtn() {
+    if (btnRunes) btnRunes.textContent = runeMaskOn ? "Máscara de runas: Ligada" : "Máscara de runas: Desligada";
+  }
+  if (btnRunes) {
+    btnRunes.addEventListener("click", () => {
+      runeMaskOn = !runeMaskOn;
+      savePrefs();
+      refreshRunesBtn();
+      els.escMsg.textContent = runeMaskOn ? "Máscara de runas ligada." : "Máscara de runas desligada.";
+    });
+    refreshRunesBtn();
+  }
   document.getElementById("do-save").addEventListener("click", () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     els.escMsg.textContent = "Progresso salvo!";
