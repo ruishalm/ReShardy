@@ -316,8 +316,19 @@ window.KORBIA_SCENES = {
     speaker: "Biel & Brida",
     portrait: "coletores",
     pos: "right",
-    text: "Resh!! Chegou bem na hora — acabamos de puxar a rede da beirada oeste antes do vento virar. Quer ajudar a soltar os cabos ou só dar um alô?",
-    choices: [
+    text: () => {
+      if (!window.VN.state.flags.metColetores) {
+        return "Segura essa ponta com a gente, Resh! Depressa, antes que o vento vire!";
+      }
+      return "Resh!! Chegou bem na hora — acabamos de puxar a rede da beirada oeste antes do vento virar. Quer ajudar a soltar os cabos ou só dar um alô?";
+    },
+    // Primeira visita: sem menu. A apresentação de Biel & Brida é
+    // obrigatória (next abaixo); o menu só existe depois que a Resh
+    // os conhece (flag metColetores, setada na intro).
+    next: "oeste_coletores_intro_1",
+    choices: () => {
+      if (!window.VN.state.flags.metColetores) return [];
+      return [
       {
         label: "Ajudar a soltar os cabos da rede e ouvir do voo",
         cost: "-1 Carga Social · +1 Favor · +1 Peça Fina",
@@ -337,7 +348,39 @@ window.KORBIA_SCENES = {
         next: "oeste_coletores_papo"
       },
       { label: "Encerrar papo", next: null }
-    ]
+      ];
+    }
+  },
+
+  oeste_coletores_intro_1: {
+    district: "oeste",
+    bg: "../referencias/33_lugar_doca_coletores.jpg",
+    speaker: "Brida",
+    portrait: "coletores",
+    pos: "right",
+    text: "Ufa, segurou! Valeu, Resh. Eu sou a Brida, e esse de braço comprido segurando o outro cabo é o Biel. A gente coleta o que as redes puxam na beirada oeste de Korbia.",
+    next: "oeste_coletores_intro_2"
+  },
+
+  oeste_coletores_intro_2: {
+    district: "oeste",
+    bg: "../referencias/33_lugar_doca_coletores.jpg",
+    speaker: "Biel",
+    portrait: "coletores",
+    pos: "right",
+    text: "Madeira de casco, lona, peça que cai de navio grande: parou na rede, a gente recolhe. O que presta de verdade a gente leva lá pra casa, no casco aqui do lado.",
+    next: "oeste_coletores_intro_3"
+  },
+
+  oeste_coletores_intro_3: {
+    district: "oeste",
+    bg: "../referencias/33_lugar_doca_coletores.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    effects: { setFlag: "metColetores" },
+    text: "Reshardy, faz-tudo do Leste. Bom conhecer quem segura a beirada da cidade. Se um cabo arrebentar por aqui, é só me chamar.",
+    next: "oeste_coletores"
   },
 
   oeste_casa_coletores: {
@@ -701,12 +744,21 @@ window.KORBIA_SCENES = {
     portrait: "mina",
     pos: "left",
     text: () => {
+      if (!window.VN.state.flags.metMina) {
+        return "Só um instantinho, Resh! Se eu soltar essa lona agora, perco o ponto inteiro.";
+      }
       if (window.VN.state.flags.roupaRasgou && !window.VN.state.flags.minaCosturou) {
         return "Ui, Resh! Que rasguinho chato bem no cotovelo da manga — deixa eu ver isso aqui antes que abra mais.";
       }
       return "Oi, Resh! Tô remendando umas lonas rasgadas de balão menor. Se tiver alguma costura ou tirante solto da sua bolsa, me avisa.";
     },
-    choices: [
+    // Primeira visita: sem menu. A apresentação da Mina é obrigatória
+    // (next abaixo); o menu só existe depois que a Resh a conhece
+    // (flag metMina, setada na intro).
+    next: "centro_mina_intro_1",
+    choices: () => {
+      if (!window.VN.state.flags.metMina) return [];
+      return [
       {
         label: "Pedir pra Mina costurar o rasgo na roupa",
         cost: "Grátis",
@@ -720,7 +772,39 @@ window.KORBIA_SCENES = {
         next: "centro_mina_cogs"
       },
       { label: "Encerrar papo", next: null }
-    ]
+      ];
+    }
+  },
+
+  centro_mina_intro_1: {
+    district: "centro",
+    bg: "../referencias/40_lugar_atelie_mina.jpg",
+    speaker: "Mina",
+    portrait: "mina",
+    pos: "left",
+    text: "Pronto, ponto salvo! Chega mais, Resh. Hoje o ateliê tá tomado de lona de balão menor: rasga fácil, e todo dono quer voar amanhã cedo.",
+    next: "centro_mina_intro_2"
+  },
+
+  centro_mina_intro_2: {
+    district: "centro",
+    bg: "../referencias/40_lugar_atelie_mina.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Você é a única em Korbia que remenda lona de balão e roupa de gente com a mesma agulha, Mina. Metade da cidade voa e se veste por tua causa.",
+    next: "centro_mina_intro_3"
+  },
+
+  centro_mina_intro_3: {
+    district: "centro",
+    bg: "../referencias/40_lugar_atelie_mina.jpg",
+    speaker: "Mina",
+    portrait: "mina",
+    pos: "left",
+    effects: { setFlag: "metMina" },
+    text: "E com o mesmo capricho! Lona, vela, tirante, manga de camisa: furou, eu costuro. Se rasgar qualquer coisa tua, traz pra cá antes que abra de vez, ouviu?",
+    next: "centro_mina"
   },
 
   centro_mina_costura: {
@@ -1060,8 +1144,19 @@ window.KORBIA_SCENES = {
     speaker: "Varek",
     portrait: "varek",
     pos: "right",
-    text: "Fala baixo, Resh. Aqui em cima os cabos cantam mais alto e os Autômatos passam sem avisar. Precisa de alguma coisa?",
-    choices: [
+    text: () => {
+      if (!window.VN.state.flags.metVarek) {
+        return "Shh. Espera o cabo parar de cantar antes de pisar aqui em cima.";
+      }
+      return "Fala baixo, Resh. Aqui em cima os cabos cantam mais alto e os Autômatos passam sem avisar. Precisa de alguma coisa?";
+    },
+    // Primeira visita: sem menu. A apresentação do Varek é obrigatória
+    // (next abaixo); o menu só existe depois que a Resh o conhece
+    // (flag metVarek, setada na intro).
+    next: "norte_varek_intro_1",
+    choices: () => {
+      if (!window.VN.state.flags.metVarek) return [];
+      return [
       {
         label: "Ajustar a tensão de um cabo de amarração pro Varek",
         cost: "-1 Carga Social · -10% Ferramentas · +1 Favor",
@@ -1070,7 +1165,39 @@ window.KORBIA_SCENES = {
         next: "norte_varek_ajudou"
       },
       { label: "Encerrar papo", next: null }
-    ]
+      ];
+    }
+  },
+
+  norte_varek_intro_1: {
+    district: "norte",
+    bg: "../referencias/42_lugar_posto_varek.jpg",
+    speaker: "Varek",
+    portrait: "varek",
+    pos: "right",
+    text: "Pronto, pode vir. Sou o Varek, vigia do Setor Alto. Meu trabalho é olhar pra cima, pra ninguém aqui embaixo precisar olhar.",
+    next: "norte_varek_intro_2"
+  },
+
+  norte_varek_intro_2: {
+    district: "norte",
+    bg: "../referencias/42_lugar_posto_varek.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Reshardy, faz-tudo. O pessoal lá de baixo fala que você percebe Autômato chegando antes de qualquer barulho.",
+    next: "norte_varek_intro_3"
+  },
+
+  norte_varek_intro_3: {
+    district: "norte",
+    bg: "../referencias/42_lugar_posto_varek.jpg",
+    speaker: "Varek",
+    portrait: "varek",
+    pos: "right",
+    effects: { setFlag: "metVarek" },
+    text: "Percebo pelo cabo e pelo ar. Cabo frouxo canta diferente, e asa de libélula eu escuto antes de ver. Precisando de olho aqui no Norte, é comigo. Só fala baixo.",
+    next: "norte_varek"
   },
 
   norte_varek_ajudou: {
@@ -1146,8 +1273,19 @@ window.KORBIA_SCENES = {
     speaker: "Vizinha do Sul",
     portrait: "vizinha_sul",
     pos: "right",
-    text: "Resh, que bom que você passou! A vizinhança toda trouxe tubinhos de pasta verde salgada, bege e doce pra festa de casa nova e carregar o cilindro biológico do jovem que acabou de se mudar, mas o tubinho de pasta bege tá pingando na válvula!",
-    choices: [
+    text: () => {
+      if (!window.VN.state.flags.metVizinha) {
+        return "Resh, entra, entra! Bem na hora: a casa tá cheia e eu tô com as duas mãos ocupadas!";
+      }
+      return "Resh, que bom que você passou! A vizinhança toda trouxe tubinhos de pasta verde salgada, bege e doce pra festa de casa nova e carregar o cilindro biológico do jovem que acabou de se mudar, mas o tubinho de pasta bege tá pingando na válvula!";
+    },
+    // Primeira visita: sem menu. A apresentação da festa e da vizinha é
+    // obrigatória (next abaixo); o menu só existe depois que a Resh
+    // conhece a casa (flag metVizinha, setada na intro).
+    next: "sul_vizinha_intro_1",
+    choices: () => {
+      if (!window.VN.state.flags.metVizinha) return [];
+      return [
       {
         label: "Consertar a válvula do cilindro",
         cost: "-1 Carga Social · -10% Ferramentas · +2 Favores",
@@ -1163,7 +1301,39 @@ window.KORBIA_SCENES = {
         next: "sul_cogumelo_ganhou"
       },
       { label: "Depois eu passo aqui", next: null }
-    ]
+      ];
+    }
+  },
+
+  sul_vizinha_intro_1: {
+    district: "sul",
+    bg: "../referencias/43_lugar_casa_vizinha_sul.jpg",
+    speaker: "Vizinha do Sul",
+    portrait: "vizinha_sul",
+    pos: "right",
+    text: "É a festa de casa nova do jovem que acabou de se mudar aqui pro Sul! A vizinhança inteira se juntou pra receber ele: cada um trouxe um tubinho de pasta pra carregar o cilindro biológico dele.",
+    next: "sul_vizinha_intro_2"
+  },
+
+  sul_vizinha_intro_2: {
+    district: "sul",
+    bg: "../referencias/43_lugar_casa_vizinha_sul.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Ouvi falar dele lá no Centro, o Kessel me contou da mudança. Casa nova com cilindro próprio carregado é um começo de vida e tanto aqui no Sul.",
+    next: "sul_vizinha_intro_3"
+  },
+
+  sul_vizinha_intro_3: {
+    district: "sul",
+    bg: "../referencias/43_lugar_casa_vizinha_sul.jpg",
+    speaker: "Vizinha do Sul",
+    portrait: "vizinha_sul",
+    pos: "right",
+    effects: { setFlag: "metVizinha" },
+    text: "É o que eu digo! Quero essa festa perfeita, todo mundo alimentado e o cilindro dele cheio até a boca. Fica, Resh, você é de casa aqui no Sul.",
+    next: "sul_rito_cilindro"
   },
 
   sul_cogumelo_ganhou: {
@@ -1201,8 +1371,18 @@ window.KORBIA_SCENES = {
     speaker: "Orin",
     portrait: "orin",
     pos: "left",
-    text: "Bem-vinda ao Largo da Sucata. Aqui quase não desce Autômato, dá pra trabalhar em paz. Precisa de peça pro Torno, quer ajudar na triagem ou olhar as esquisitices da prateleira?",
+    text: () => {
+      if (!window.VN.state.flags.metOrin) {
+        return "Chega mais! Só desvia das redes estendidas, que a triagem de hoje tá espalhada pelo chão.";
+      }
+      return "Bem-vinda ao Largo da Sucata. Aqui quase não desce Autômato, dá pra trabalhar em paz. Precisa de peça pro Torno, quer ajudar na triagem ou olhar as esquisitices da prateleira?";
+    },
+    // Primeira visita: sem menu. A apresentação do Orin é obrigatória
+    // (next abaixo); o menu só existe depois que a Resh o conhece
+    // (flag metOrin, setada na intro).
+    next: "deposito_orin_intro_1",
     choices: () => {
+      if (!window.VN.state.flags.metOrin) return [];
       const order = window.VN.getDailyOrder();
       return [
         {
@@ -1377,6 +1557,37 @@ window.KORBIA_SCENES = {
     portrait: "orin",
     pos: "left",
     text: "Caiu bastante carcaça fina e uns soquetes curvos de metal nessa rede da direita. Se quiser fuçar lá, fica à vontade — sempre sobra peça boa perdida no meio da sucata.",
+    next: "deposito_orin"
+  },
+
+  deposito_orin_intro_1: {
+    district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
+    speaker: "Orin",
+    portrait: "orin",
+    pos: "left",
+    text: "Pronto, caminho livre. Bem-vinda ao Ferro-Velho do Orin! Tudo que as redes puxam da beirada para aqui primeiro: peça boa, peça torta e esquisitice que ninguém sabe nomear.",
+    next: "deposito_orin_intro_2"
+  },
+
+  deposito_orin_intro_2: {
+    district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Reshardy, faz-tudo do Leste. O Sr. Torno vive dizendo que metade da oficina dele saiu das tuas prateleiras, Orin.",
+    next: "deposito_orin_intro_3"
+  },
+
+  deposito_orin_intro_3: {
+    district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
+    speaker: "Orin",
+    portrait: "orin",
+    pos: "left",
+    effects: { setFlag: "metOrin" },
+    text: "E a outra metade ele finge que não saiu! Precisando de peça, é aqui no balcão. Querendo fuçar a sucata, a pilha é logo ali. E as esquisitices eu guardo separadas, pra quem tem olho.",
     next: "deposito_orin"
   },
 
