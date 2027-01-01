@@ -1266,9 +1266,17 @@ body {
 .title-btn-gear {
   width: 24px; height: 24px; flex: none;
   filter: drop-shadow(0 1px 2px rgba(24, 15, 6, 0.5));
-  animation: plateGearSpin 14s linear infinite;
+  animation: titleGearSpin 14s linear infinite;
 }
-.title-btn-gear-rev { animation: plateGearSpinRev 18s linear infinite; }
+.title-btn-gear-rev { animation: titleGearSpinRev 18s linear infinite; }
+@keyframes titleGearSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes titleGearSpinRev {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
 .title-btn:hover { transform: translateX(6px); }
 .title-btn:hover::before { opacity: 0.96; transform: scale(1.03); }
 .title-btn:hover .title-btn-gear { animation-duration: 4.5s; }
