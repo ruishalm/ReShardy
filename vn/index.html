@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reshardy — O Mistério do Cog que Hesitou</title>
+  <title>Reshardy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
@@ -20,6 +20,7 @@
       <main id="stage">
       <div id="scene-layer">
         <img id="scene-bg" src="" alt="Cenário de Korbia" />
+        <div id="room-props" aria-hidden="true"></div>
         <div id="cg-layer" class="hidden">
           <img id="cg-img" src="" alt="" />
         </div>
@@ -123,11 +124,43 @@
         <button class="btn-primary" id="do-save">Salvar</button>
         <button class="btn-primary" id="do-load">Carregar</button>
         <button class="btn-primary" id="do-reset">Reiniciar Dia 1</button>
+        <button class="btn-primary" id="do-title">Tela Inicial</button>
         <button class="btn-primary" id="esc-resume">Continuar jogando</button>
         <p id="esc-msg"></p>
         <p id="esc-hint">ESC fecha o menu</p>
       </div>
     </aside>
+
+    <!-- Cortina de transição ao dormir (~2s fade-out -> troca -> fade-in) -->
+    <div id="sleep-curtain" aria-hidden="true">
+      <span id="sleep-curtain-text"></span>
+    </div>
+
+    <!-- Tela de Título em camadas -->
+    <section id="title-screen" aria-label="Tela inicial de Reshardy">
+      <div class="title-cinema">
+        <img class="title-bg" src="../referencias/20b_distrito_norte_clicavel.jpg" alt="" />
+        <div class="title-vignette"></div>
+        <img class="title-resh" src="assets/ui/resh-capa.webp" alt="Reshardy" />
+        <div class="title-hero">
+          <div class="title-logo-wrap">
+            <img class="title-logo-splash" src="assets/ui/mancha-logo.webp" alt="" aria-hidden="true" />
+            <img class="title-logo" src="assets/ui/logo-reshardy.webp" alt="Reshardy" />
+          </div>
+          <div class="title-actions">
+            <button id="title-continue" class="title-btn hidden">
+              <img class="title-btn-gear" src="assets/ui/engrenagem.webp" alt="" aria-hidden="true" />
+              <span>Continuar</span>
+            </button>
+            <button id="title-new" class="title-btn">
+              <img class="title-btn-gear title-btn-gear-rev" src="assets/ui/engrenagem.webp" alt="" aria-hidden="true" />
+              <span>Novo Jogo</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <span class="title-meta">Ato 1 · Korbia Acima das Nuvens</span>
+    </section>
   </div>
 
     <script src="data/world.js"></script>

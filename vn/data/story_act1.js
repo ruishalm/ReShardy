@@ -1,4 +1,20 @@
 window.KORBIA_SCENES = {
+  abertura_1: {
+    district: "leste",
+    bg: "../referencias/07_tres_grandes_dirigiveis_elite.jpg",
+    speaker: "Korbia",
+    portrait: null,
+    text: "Acima de um oceano eterno de nuvens, milhares de balões remendados e cascos de antigos dirigíveis se amarram uns aos outros em cordas e passarelas. Essa é Korbia — uma cidade que aprendeu a viver pendurada no céu. E bem lá no alto, acima de tudo, flutuam mudos os 3 Colossos.",
+    next: "abertura_2"
+  },
+  abertura_2: {
+    district: "leste",
+    bg: "../referencias/21_distrito_sul_cogumelos_dourados.jpg",
+    speaker: "Korbia",
+    portrait: null,
+    text: "Entre vapores de caldeira, cilindros de pasta nutritiva e lanternas acesas ao cair da noite, os Cogs atravessam as pontes em silêncio absoluto — ninguém espera resposta nem olhar de volta. Nessa rotina quente e barulhenta vive Reshardy, a faz-tudo das 3 lentes.",
+    next: "intro_1"
+  },
   intro_1: {
     district: "leste",
     speaker: "Reshardy",
@@ -9,6 +25,7 @@ window.KORBIA_SCENES = {
   },
   intro_2: {
     district: "leste",
+    bg: "../referencias/39_lugar_oficina_torno.jpg",
     speaker: "Sr. Torno",
     portrait: "torno",
     pos: "right",
@@ -41,85 +58,112 @@ window.KORBIA_SCENES = {
 
   leste_torno: {
     district: "leste",
+    bg: "../referencias/39_lugar_oficina_torno.jpg",
     speaker: "Sr. Torno",
     portrait: "torno",
     pos: "right",
     text: () => {
-      if (window.VN.state.flags.zoioNoZoio) {
+      const f = window.VN.state.flags;
+      const order = window.VN.getDailyOrder();
+      if (f.zoioNoZoio) {
         return "Você voltou calada demais pra quem não para quieta, Resh. O que aconteceu lá no Centro?";
       }
-      return "A oficina tá cheia hoje. Se precisar de peças finas, passa no Orin lá no Depósito. Se tuas ferramentas começarem a cegar, o Rebit aqui do lado dá um jeito por 1 Favor.";
+      if (!f.entregouPecaHoje) {
+        return `A oficina tá cheia hoje. Tô precisando de 1 ${order.name} pra fechar os reparos — o Orin lá no Depósito costuma ter. Se tuas ferramentas começarem a cegar, o Rebit aqui do lado dá um jeito por 1 Favor.`;
+      }
+      return "Valeu pela peça de hoje! Se precisar de mais coisa, passa no Orin lá no Depósito. Se tuas ferramentas começarem a cegar, o Rebit aqui do lado dá um jeito por 1 Favor.";
     },
-    choices: [
-      {
-        label: "Examinar o lote de cristais gastos com as 3 lentes",
-        cost: "-1 Carga Social · -15% Ferramentas · +1 Cristal Gasto",
-        requires: { battery: 1, tools: 15, flagNot: "examinedDay1Crystals" },
-        effects: { battery: -1, tools: -15, addBag: { id: "cristal_gasto", name: "Cristal Quase Opaco", qty: 1 }, setFlag: "examinedDay1Crystals" },
-        next: "leste_torno_lentes"
-      },
-      {
-        label: "Discutir hipótese sobre o Cog que hesitou",
-        cost: "-1 Carga Social · +1 em Cristal desgastado",
-        requires: { battery: 1, flag: "zoioNoZoio", flagNot: "tornoTestedHyp" },
-        effects: {
-          battery: -1,
-          setFlag: "tornoTestedHyp",
-          hypEvidence: {
-            id: "hyp_cristal_gasto",
-            evId: "torno_meia_vida",
-            delta: 1,
-            text: "Sr. Torno confirmou que cristais de meia-vida programada enfraquecem ao apagar.",
-            note: "Sr. Torno confirmou que cristais de meia-vida programada perdem o brilho madrepérola e começam a falhar."
-          }
+    choices: () => {
+      const order = window.VN.getDailyOrder();
+      return [
+        {
+          label: `Entregar ${order.name} pro Sr. Torno (encomenda do dia)`,
+          cost: `-1 ${order.name} · +2 Favores`,
+          requires: { bag: order.id, flagNot: "entregouPecaHoje" },
+          effects: { removeBag: { id: order.id, qty: 1 }, favors: 2, setFlag: "entregouPecaHoje" },
+          next: "leste_torno_entregou_peca"
         },
-        next: "leste_torno_hipotese"
-      },
-      {
-        label: "Revisar o Fragmento de Implante da bolsa nas 3 lentes",
-        cost: "Grátis · -2 em Sabotagem",
-        requires: { bag: "frag_implante", hypNotResolved: "hyp_sabotagem" },
-        effects: {
-          hypEvidence: {
-            id: "hyp_sabotagem",
-            evId: "bancada_frag_desgaste",
-            delta: -2,
-            text: "Revisado na bancada com as 3 lentes: desgaste natural puro, sem marca de arrombamento.",
-            note: "Os restos do implante mostram apenas desgaste de meia-vida — sem sinal de sabotagem manual."
-          }
+        {
+          label: "Examinar o lote de cristais gastos com as 3 lentes",
+          cost: "-1 Carga Social · -15% Ferramentas · +1 Cristal Gasto",
+          requires: { battery: 1, tools: 15, flagNot: "examinedDay1Crystals" },
+          effects: { battery: -1, tools: -15, addBag: { id: "cristal_gasto", name: "Cristal Quase Opaco", qty: 1 }, setFlag: "examinedDay1Crystals" },
+          next: "leste_torno_lentes"
         },
-        next: "leste_torno_revisa_frag"
-      },
-      {
-        label: "Contar pro Sr. Torno que o ex-aprendiz dele olhou nos meus olhos de novo",
-        cost: "Grátis · Hipótese confirmada",
-        requires: { hypConfirmed: "hyp_olhou_olho", flagNot: "tornoRevelouNome" },
-        effects: {
-          setFlag: "tornoRevelouNome",
-          addHyp: {
-            id: "hyp_outros_cogs",
-            kind: "misterio",
-            title: "Outros Cogs também reagem assim?",
-            score: 0,
-            confirmAt: 3,
-            discardAt: -2,
-            note: "Se o Daro olhou nos meus olhos, será que outros Cogs na passarela também estão reagindo?"
+        {
+          label: "Discutir hipótese sobre o Cog que hesitou",
+          cost: "-1 Carga Social · +1 em Cristal desgastado",
+          requires: { battery: 1, flag: "zoioNoZoio", flagNot: "tornoTestedHyp" },
+          effects: {
+            battery: -1,
+            setFlag: "tornoTestedHyp",
+            hypEvidence: {
+              id: "hyp_cristal_gasto",
+              evId: "torno_meia_vida",
+              delta: 1,
+              text: "Sr. Torno confirmou que cristais de meia-vida programada enfraquecem ao apagar.",
+              note: "Sr. Torno confirmou que cristais de meia-vida programada perdem o brilho madrepérola e começam a falhar."
+            }
           },
-          focusHyp: "hyp_outros_cogs"
+          next: "leste_torno_hipotese"
         },
-        next: "leste_torno_nome_cog"
-      },
-      {
-        label: "Papear sobre o movimento do bairro",
-        cost: "Grátis",
-        next: "leste_torno_papo"
-      },
-      { label: "Voltar ao distrito", next: null }
-    ]
+        {
+          label: "Revisar o Fragmento de Implante da bolsa nas 3 lentes",
+          cost: "Grátis · -2 em Sabotagem",
+          requires: { bag: "frag_implante", hypNotResolved: "hyp_sabotagem" },
+          effects: {
+            hypEvidence: {
+              id: "hyp_sabotagem",
+              evId: "bancada_frag_desgaste",
+              delta: -2,
+              text: "Revisado na bancada com as 3 lentes: desgaste natural puro, sem marca de arrombamento.",
+              note: "Os restos do implante mostram apenas desgaste de meia-vida — sem sinal de sabotagem manual."
+            }
+          },
+          next: "leste_torno_revisa_frag"
+        },
+        {
+          label: "Contar pro Sr. Torno que o ex-aprendiz dele olhou nos meus olhos de novo",
+          cost: "Grátis · Hipótese confirmada",
+          requires: { hypConfirmed: "hyp_olhou_olho", flagNot: "tornoRevelouNome" },
+          effects: {
+            setFlag: "tornoRevelouNome",
+            addHyp: {
+              id: "hyp_outros_cogs",
+              kind: "misterio",
+              title: "Outros Cogs também reagem assim?",
+              score: 0,
+              confirmAt: 3,
+              discardAt: -2,
+              note: "Se o Daro olhou nos meus olhos, será que outros Cogs na passarela também estão reagindo?"
+            },
+            focusHyp: "hyp_outros_cogs"
+          },
+          next: "leste_torno_nome_cog"
+        },
+        {
+          label: "Papear sobre o movimento do bairro",
+          cost: "Grátis",
+          next: "leste_torno_papo"
+        },
+        { label: "Voltar ao distrito", next: null }
+      ];
+    }
+  },
+
+  leste_torno_entregou_peca: {
+    district: "leste",
+    bg: "../referencias/39_lugar_oficina_torno.jpg",
+    speaker: "Sr. Torno",
+    portrait: "torno",
+    pos: "right",
+    text: "Mão de ouro, Resh! Encaixa certinho no serviço de hoje. Toma aqui 2 Favores pelo corre.",
+    next: null
   },
 
   leste_torno_lentes: {
     district: "leste",
+    bg: "../referencias/39_lugar_oficina_torno.jpg",
     speaker: "Sr. Torno",
     portrait: "torno",
     pos: "right",
@@ -138,8 +182,9 @@ window.KORBIA_SCENES = {
 
   leste_torno_revisa_frag: {
     district: "leste",
+    bg: "../referencias/39_lugar_oficina_torno.jpg",
     speaker: "Reshardy",
-    portrait: "resh",
+    portrait: "resh_seria",
     pos: "left",
     text: "Boto o fragmento que trouxe do Depósito embaixo das 3 lentes na bancada. Nenhuma marca de chave, alicate ou arrombamento — é desgaste natural puro. Dá pra riscar sabotagem do caderno.",
     next: null
@@ -147,6 +192,7 @@ window.KORBIA_SCENES = {
 
   leste_torno_nome_cog: {
     district: "leste",
+    bg: "../referencias/39_lugar_oficina_torno.jpg",
     speaker: "Sr. Torno",
     portrait: "torno",
     pos: "right",
@@ -156,6 +202,7 @@ window.KORBIA_SCENES = {
 
   leste_torno_hipotese: {
     district: "leste",
+    bg: "../referencias/39_lugar_oficina_torno.jpg",
     speaker: "Sr. Torno",
     portrait: "torno",
     pos: "right",
@@ -165,6 +212,7 @@ window.KORBIA_SCENES = {
 
   leste_torno_papo: {
     district: "leste",
+    bg: "../referencias/39_lugar_oficina_torno.jpg",
     speaker: "Sr. Torno",
     portrait: "torno",
     pos: "right",
@@ -174,6 +222,7 @@ window.KORBIA_SCENES = {
 
   leste_rebit: {
     district: "leste",
+    bg: "../referencias/32_lugar_caldeiraria_rebit.jpg",
     speaker: "Rebit",
     portrait: "rebit",
     pos: "right",
@@ -199,6 +248,7 @@ window.KORBIA_SCENES = {
 
   leste_rebit_ajudou: {
     district: "leste",
+    bg: "../referencias/32_lugar_caldeiraria_rebit.jpg",
     speaker: "Rebit",
     portrait: "rebit",
     pos: "right",
@@ -208,6 +258,7 @@ window.KORBIA_SCENES = {
 
   leste_rebit_consertou: {
     district: "leste",
+    bg: "../referencias/32_lugar_caldeiraria_rebit.jpg",
     speaker: "Rebit",
     portrait: "rebit",
     pos: "right",
@@ -217,6 +268,7 @@ window.KORBIA_SCENES = {
 
   oeste_coletores: {
     district: "oeste",
+    bg: "../referencias/33_lugar_doca_coletores.jpg",
     speaker: "Biel & Brida",
     portrait: "coletores",
     pos: "right",
@@ -226,8 +278,14 @@ window.KORBIA_SCENES = {
         label: "Ajudar a soltar os cabos da rede e ouvir do voo",
         cost: "-1 Carga Social · +1 Favor · +1 Peça Fina",
         requires: { battery: 1, flagNot: "helpedColetoresToday" },
-        effects: { battery: -1, favors: 1, trustColetores: 1, addBag: { id: "peca_fina", name: "Engrenagem Fina", qty: 1 }, setFlag: "helpedColetoresToday", advancePeriod: true },
+        effects: { battery: -1, favors: 1, trustColetores: 1, addBag: { id: "peca_fina", name: "Engrenagem Fina", qty: 1 }, setFlags: ["helpedColetoresToday", "ajudouColetores"], advancePeriod: true },
         next: "oeste_coletores_ajudou"
+      },
+      {
+        label: "Aceitar o convite e conhecer a casa de Biel & Brida",
+        cost: "Grátis",
+        requires: { flag: "ajudouColetores" },
+        next: "oeste_casa_coletores"
       },
       {
         label: "Só trocar uma ideia rápida sobre os 3 Colossos",
@@ -238,8 +296,53 @@ window.KORBIA_SCENES = {
     ]
   },
 
+  oeste_casa_coletores: {
+    district: "oeste",
+    bg: "../referencias/34_lugar_casa_coletores.jpg",
+    speaker: "Biel & Brida",
+    portrait: "coletores",
+    pos: "right",
+    text: "Entra sem cerimônia, Resh! Casco apertado, mas a vista da escotilha compensa. Fica à vontade — passa um cafezinho se quiser.",
+    choices: [
+      {
+        label: "Olhar o mini-dirigível dentro da garrafa na mesinha",
+        cost: "Grátis · Colecionável",
+        requires: { flagNot: "pegou_dirigivel_garrafa" },
+        effects: { setFlag: "pegou_dirigivel_garrafa", addBag: { id: "dirigivel_garrafa", name: "Mini-Dirigível em Garrafa", qty: 1 } },
+        next: "oeste_casa_coletores_garrafa"
+      },
+      {
+        label: "Conversar sobre os ventos e as rotas nas beiradas de Korbia",
+        cost: "Grátis",
+        next: "oeste_casa_coletores_voo"
+      },
+      { label: "Voltar pra Doca", next: "oeste_coletores" }
+    ]
+  },
+
+  oeste_casa_coletores_garrafa: {
+    district: "oeste",
+    bg: "../referencias/34_lugar_casa_coletores.jpg",
+    speaker: "Brida",
+    cg: "assets/props/dirigivel_garrafa.webp",
+    cgEffect: "prop",
+    text: "Achou meu xodó! Fiz com sobra de lona e fio de latão num dia de vento parado. Leva contigo, Resh — você tá sempre ajudando a gente a segurar os cabos!",
+    next: "oeste_casa_coletores"
+  },
+
+  oeste_casa_coletores_voo: {
+    district: "oeste",
+    bg: "../referencias/34_lugar_casa_coletores.jpg",
+    speaker: "Biel",
+    portrait: "coletores",
+    pos: "right",
+    text: "A corrente do oeste é boa de manhã, mas à tarde ela puxa pro vazio embaixo das nuvens. Se um dia quiser dar uma volta no bicicletóptero, avisa antes — só não deixa o Sr. Torno saber!",
+    next: "oeste_casa_coletores"
+  },
+
   oeste_coletores_ajudou: {
     district: "oeste",
+    bg: "../referencias/33_lugar_doca_coletores.jpg",
     speaker: "Brida",
     portrait: "coletores",
     text: "Valeu demais! Separei essa engrenagem fina da rede pra você. Aliás, se tiver um tempinho, passa ali na biblioteca improvisada do velho doido — ele tá contando uma história mais maluca que a de ontem.",
@@ -248,22 +351,26 @@ window.KORBIA_SCENES = {
 
   oeste_coletores_papo: {
     district: "oeste",
+    bg: "../referencias/33_lugar_doca_coletores.jpg",
     speaker: "Biel",
     portrait: "coletores",
-    text: "Lá em cima é tudo igual há anos, Resh. As mesmas caixas, os mesmos ciclos de descarte... às vezes parece que nem tem gente olhando pelas janelas dos Colossos.",
+    text: "A gente só vê as pontes de carga soltando os fardos lá do alto — quem mora aqui embaixo nunca chegou perto de uma janela daquelas.",
     next: null
   },
 
   oeste_velho_doido: {
     district: "oeste",
+    bg: "../referencias/31_lugar_biblioteca_velho_doido.jpg",
     speaker: "Velho Guardião da História",
-    portrait: "torno",
+    portrait: "velho_doido",
+    pos: "right",
     text: () => {
       const visits = window.VN.state.flags.bibliotecaVisits || 0;
       const stories = [
         "Entra, moça! Cuidado com os pergaminhos! Sabia que no começo existiam três grandes nações guerreando lá embaixo, e uns piratas mantinham a paz nessa área neutra antes de tudo subir?",
         "Eles ergueram uma máquina colossal pra provar a paz! Um feixe de luz criou essa bolha acima das nuvens... e quando o feixe apagou um ano depois, os cristais fora daqui morriam em minutos!",
-        "Os que saíram voltaram em pânico: não tinha mais ilha, nem máquina, nem chão nenhum lá embaixo — só essa camada eterna de nuvens. Ninguém acredita num velho doido... mas tá tudo anotado nesses trapos de papel!"
+        "Os que saíram voltaram em pânico: não tinha mais ilha, nem máquina, nem chão nenhum lá embaixo — só essa camada eterna de nuvens. Ninguém acredita num velho doido... mas tá tudo anotado nesses trapos de papel!",
+        "Eu mesmo pesco papel velho da rede quando o vento traz! Ninguém mais lembra o nome antigo das três nações — só que cada uma tinha um jeito diferente de lapidar cristal... e um dia ainda vou juntar todas as páginas!"
       ];
       return stories[visits % stories.length];
     },
@@ -277,20 +384,66 @@ window.KORBIA_SCENES = {
         effects: { setFlag: "pergaminhoVelho", addBag: { id: "pergaminho_trapo", name: "Trapo de Pergaminho", qty: 1 } },
         next: "oeste_velho_pergaminho"
       },
+      {
+        label: "Perguntar se os pergaminhos falam de Cogs que voltam a olhar nos olhos",
+        cost: "Grátis",
+        requires: { flag: "zoioNoZoio", flagNot: "velhoFalouCog" },
+        effects: {
+          setFlag: "velhoFalouCog",
+          hypEvidence: {
+            id: "hyp_cristal_gasto",
+            evId: "velho_selos_silencio",
+            delta: 1,
+            onlyIfExists: true,
+            text: "O Velho Guardião disse que textos antigos chamavam os implantes de 'selos de silêncio'."
+          }
+        },
+        next: "oeste_velho_cog"
+      },
+      {
+        label: "Mostrar o Diapasão Mudo de Madrepérola",
+        cost: "Grátis",
+        requires: { bag: "diapasao_mudo", flagNot: "velhoViuDiapasao" },
+        effects: { setFlag: "velhoViuDiapasao" },
+        next: "oeste_velho_diapasao"
+      },
       { label: "Sair da biblioteca", next: null }
     ]
   },
 
+  oeste_velho_cog: {
+    district: "oeste",
+    bg: "../referencias/31_lugar_biblioteca_velho_doido.jpg",
+    speaker: "Velho Guardião da História",
+    portrait: "velho_doido",
+    pos: "right",
+    text: "Olhou mesmo?! Ah... nos trapos mais gastos falam de uns 'selos de silêncio' feitos de cristal madrepérola — dizem que enquanto a pedra brilha, o silêncio segura firme. Mas não fala isso na frente de ninguém de lata!",
+    next: "oeste_velho_doido"
+  },
+
+  oeste_velho_diapasao: {
+    district: "oeste",
+    bg: "../referencias/31_lugar_biblioteca_velho_doido.jpg",
+    speaker: "Velho Guardião da História",
+    portrait: "velho_doido",
+    pos: "right",
+    text: "Opa... guarda isso direito, menina! Meu avô falava de hastes de afinação que não tocavam pro ouvido de gente, só pra pedra velha. Não joga fora de jeito nenhum!",
+    next: "oeste_velho_doido"
+  },
+
   oeste_velho_pergaminho: {
     district: "oeste",
+    bg: "../referencias/31_lugar_biblioteca_velho_doido.jpg",
     speaker: "Velho Guardião da História",
-    portrait: "torno",
+    portrait: "velho_doido",
+    pos: "right",
     text: "Leva esse trapo, moça. Desenhei os três grandes e o feixe do jeito que meu avô contava, tudo torto, mas é o que sobrou. Guarda no teu caderno, entre as páginas, que papel velho some fácil nessa cidade.",
     next: null
   },
 
   centro_kessel: {
     district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
     speaker: "Kessel",
     portrait: "kessel",
     pos: "right",
@@ -311,8 +464,15 @@ window.KORBIA_SCENES = {
         label: "O de sempre pelo de sempre (2 porções de pasta + 1 Favor → 2 tigelas preparadas)",
         cost: "-1 Favor · +2 Carga Social · +1 Tigela pro Cog",
         requires: { flag: "metKessel", favors: 1, bagNot: "tigela_cog" },
-        effects: { favors: -1, battery: 2, addBag: { id: "tigela_cog", name: "Tigela de Lámen Quente", qty: 1 } },
+        effects: { favors: -1, battery: 2, setFlag: "comeuHoje", removeBag: { id: "pasta_nutritiva", qty: 1 }, addBag: { id: "tigela_cog", name: "Tigela de Lámen Quente", qty: 1 } },
         next: "centro_kessel_comprou"
+      },
+      {
+        label: "Inovar hoje! Entregar Cogumelo Dourado pro Kessel fazer um caldo especial",
+        cost: "-1 Cogumelo Dourado · +3 Carga Social · Mata a fome",
+        requires: { flag: "metKessel", bag: "cogumelo_dourado" },
+        effects: { removeBag: { id: "cogumelo_dourado", qty: 1 }, battery: 3, setFlag: "comeuHoje" },
+        next: () => window.VN.state.flags.pegou_cogumelo_pote ? "centro_kessel_especial_repeat" : "centro_kessel_especial_primeiro"
       },
       {
         label: "Perguntar o que tem pra 'inovar'",
@@ -333,6 +493,7 @@ window.KORBIA_SCENES = {
 
   centro_kessel_intro_1: {
     district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
     speaker: "Kessel",
     portrait: "kessel",
     pos: "right",
@@ -342,16 +503,28 @@ window.KORBIA_SCENES = {
 
   centro_kessel_intro_2: {
     district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
     speaker: "Kessel",
     portrait: "kessel",
     pos: "right",
     effects: { setFlag: "metKessel" },
     text: "Inclusive — oi, Resh! Garoto, essa aqui é quem você chama caso o teu cilindro quebre ou dê problema, tá ouvindo? E aí, Resh, o que eu posso te ajudar hoje — o de sempre pelo de sempre?",
+    next: "centro_kessel_intro_2b"
+  },
+
+  centro_kessel_intro_2b: {
+    district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
+    speaker: "Jovem Morador",
+    portrait: "jovem_kessel",
+    pos: "left",
+    text: "Ah, prazer, Resh! Acabei de me mudar pro Sul — os vizinhos até tão organizando uma festa de casa nova pra carregar meu cilindro. Se ele engasgar, já sei quem chamar!",
     next: "centro_kessel_intro_3"
   },
 
   centro_kessel_intro_3: {
     district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
     speaker: "Reshardy",
     portrait: "resh",
     pos: "left",
@@ -361,6 +534,7 @@ window.KORBIA_SCENES = {
 
   centro_kessel_inovar: {
     district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
     speaker: "Kessel",
     portrait: "kessel",
     pos: "right",
@@ -368,8 +542,33 @@ window.KORBIA_SCENES = {
     next: null
   },
 
+  centro_kessel_especial_primeiro: {
+    district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
+    speaker: "Kessel",
+    cg: "assets/props/cogumelo_pote.webp",
+    cgEffect: "prop",
+    effects: {
+      setFlag: "pegou_cogumelo_pote",
+      addBag: { id: "cogumelo_pote", name: "Cogumelo Dourado no Pote", qty: 1 }
+    },
+    text: "Êita, cheirinho bom da serra das nuvens! Esse caldo ficou dos deuses, Resh! E toma esse potinho com um cogumelo seco que guardei pra você — guarda contigo, no escuro ele brilha baixinho!",
+    next: null
+  },
+
+  centro_kessel_especial_repeat: {
+    district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
+    speaker: "Kessel",
+    portrait: "kessel",
+    pos: "right",
+    text: "Hoje sim saiu do de sempre! Caldo dourado quentinho na veia (+3 Carga Social). Volta sempre que descolar mais!",
+    next: null
+  },
+
   centro_kessel_comprou: {
     district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
     speaker: "Reshardy",
     portrait: "resh",
     pos: "left",
@@ -379,6 +578,7 @@ window.KORBIA_SCENES = {
 
   centro_kessel_papo: {
     district: "centro",
+    bg: "../referencias/30_lugar_balao_lamen.jpg",
     speaker: "Kessel",
     portrait: "kessel",
     pos: "right",
@@ -390,6 +590,7 @@ window.KORBIA_SCENES = {
 
   centro_mina: {
     district: "centro",
+    bg: "../referencias/40_lugar_atelie_mina.jpg",
     speaker: "Mina",
     portrait: "mina",
     pos: "left",
@@ -418,6 +619,7 @@ window.KORBIA_SCENES = {
 
   centro_mina_costura: {
     district: "centro",
+    bg: "../referencias/40_lugar_atelie_mina.jpg",
     speaker: "Mina",
     portrait: "mina",
     pos: "left",
@@ -428,6 +630,7 @@ window.KORBIA_SCENES = {
 
   centro_mina_cogs: {
     district: "centro",
+    bg: "../referencias/40_lugar_atelie_mina.jpg",
     speaker: "Mina",
     portrait: "mina",
     pos: "left",
@@ -583,7 +786,7 @@ window.KORBIA_SCENES = {
   evento_zoio_5: {
     district: "centro",
     speaker: "Reshardy",
-    portrait: "resh",
+    portrait: "resh_tensa",
     pos: "left",
     effects: {
       addHyp: {
@@ -701,7 +904,7 @@ window.KORBIA_SCENES = {
   evento_zoio_repeat_5: {
     district: "centro",
     speaker: "Reshardy",
-    portrait: "resh",
+    portrait: "resh_tensa",
     pos: "left",
     effects: {
       incFlag: "zoioRepeats",
@@ -719,7 +922,7 @@ window.KORBIA_SCENES = {
   cog_confirmacao_lentes: {
     district: "centro",
     speaker: "Reshardy",
-    portrait: "resh",
+    portrait: "resh_seria",
     pos: "left",
     text: "Puxo as 3 lentes rápido antes do Autômato virar a ponte: bingo! O cristal no implante dele tá praticamente opaco, sem quase nada de madrepérola — diferente dos outros Cogs! Mas senti o olhar frio da patrulha perto (+1 Alerta).",
     next: null
@@ -727,6 +930,7 @@ window.KORBIA_SCENES = {
 
   norte_varek: {
     district: "norte",
+    bg: "../referencias/42_lugar_posto_varek.jpg",
     speaker: "Varek",
     portrait: "varek",
     pos: "right",
@@ -745,6 +949,7 @@ window.KORBIA_SCENES = {
 
   norte_varek_ajudou: {
     district: "norte",
+    bg: "../referencias/42_lugar_posto_varek.jpg",
     speaker: "Varek",
     portrait: "varek",
     pos: "right",
@@ -754,9 +959,9 @@ window.KORBIA_SCENES = {
 
   norte_automato: {
     district: "norte",
+    bg: "../referencias/20_distrito_norte_setor_alto.jpg",
     speaker: "Narrador",
-    portrait: "automato",
-    pos: "left",
+    portrait: null,
     text: "A figura sem cabeça avança pela ponte de cordas. O poste central no peito pulsa um azul frio enquanto os três braços e as pinças balançam no ritmo mecânico, envoltos pelas asas iridescentes.",
     choices: [
       {
@@ -770,39 +975,85 @@ window.KORBIA_SCENES = {
         requires: { battery: 2, flagNot: "pegouLasca" },
         effects: { battery: -2, alert: 1, advancePeriod: true, setFlag: "pegouLasca", addBag: { id: "lasca_asa", name: "Lasca de Asa", qty: 1 } },
         next: "norte_automato_seguiu"
+      },
+      {
+        label: "Espiar pela fresta da escotilha do Casco Lacrado",
+        cost: "-1 Carga Social · +1 Alerta",
+        requires: { battery: 1, flagNot: "espiouCascoLacrado" },
+        effects: { battery: -1, alert: 1, setFlag: "espiouCascoLacrado" },
+        next: "norte_casco_lacrado_interior"
+      },
+      {
+        label: "Dar outra espiada rápida no Casco Lacrado",
+        cost: "Grátis",
+        requires: { flag: "espiouCascoLacrado" },
+        next: "norte_casco_lacrado_interior"
       }
     ]
   },
 
+  norte_casco_lacrado_interior: {
+    district: "norte",
+    bg: "../referencias/35_lugar_casco_lacrado.jpg",
+    speaker: "Reshardy",
+    portrait: "resh_tensa",
+    pos: "left",
+    text: "Silêncio de gelar a espinha... nenhuma lanterna acesa, só teia de aranha e armários de ferro lacrados há anos. Na mesa tem um caderno empoeirado e um capacete velho de metal. Melhor recuar — o passo metálico do Autômato tá ecoando lá fora.",
+    next: null
+  },
+
   norte_automato_seguiu: {
     district: "norte",
+    bg: "../referencias/20_distrito_norte_setor_alto.jpg",
     speaker: "Reshardy",
-    portrait: "automato",
+    portrait: "resh_tensa",
+    pos: "left",
     text: "Ele abriu os dois pares de asas madrepérola e subiu reto na direção dos 3 Colossos sem olhar pra trás... e quase me notou na última ponte. Na corda onde ele pousou ficou presa uma lasca da asa, brilhando mesmo na sombra. Guardei na bolsa, vai que serve pro mistério.",
     next: null
   },
 
   sul_rito_cilindro: {
     district: "sul",
+    bg: "../referencias/43_lugar_casa_vizinha_sul.jpg",
     speaker: "Vizinha do Sul",
-    portrait: "resh",
-    text: "Resh, que bom que você passou! A vizinhança toda trouxe tubinhos de pasta — verde salgada, bege e doce — pro rito do cilindro biológico do jovem que acabou de se mudar, mas o tubinho de pasta bege tá pingando na válvula!",
+    portrait: "vizinha_sul",
+    pos: "right",
+    text: "Resh, que bom que você passou! A vizinhança toda trouxe tubinhos de pasta — verde salgada, bege e doce — pra festa de casa nova e carregar o cilindro biológico do jovem que acabou de se mudar, mas o tubinho de pasta bege tá pingando na válvula!",
     choices: [
       {
         label: "Consertar a válvula do cilindro (bico de faz-tudo)",
         cost: "-1 Carga Social · -10% Ferramentas · +2 Favores",
         requires: { battery: 1, tools: 10, flagNot: "helpedSulToday" },
-        effects: { battery: -1, tools: -10, favors: 2, setFlag: "helpedSulToday", advancePeriod: true },
+        effects: { battery: -1, tools: -10, favors: 2, setFlags: ["helpedSulToday", "ajudouSulUmaVez"], advancePeriod: true },
         next: "sul_rito_feito"
+      },
+      {
+        label: "Pegar um Cogumelo Dourado da cesta da festa",
+        cost: "Grátis · +1 Cogumelo Dourado (1x/dia)",
+        requires: { flag: "ajudouSulUmaVez", flagNot: "pegouCogumeloHoje", bagNot: "cogumelo_dourado" },
+        effects: { setFlag: "pegouCogumeloHoje", addBag: { id: "cogumelo_dourado", name: "Cogumelo Dourado", qty: 1 } },
+        next: "sul_cogumelo_ganhou"
       },
       { label: "Depois eu passo aqui", next: null }
     ]
   },
 
+  sul_cogumelo_ganhou: {
+    district: "sul",
+    bg: "../referencias/43_lugar_casa_vizinha_sul.jpg",
+    speaker: "Vizinha do Sul",
+    portrait: "vizinha_sul",
+    pos: "right",
+    text: "Pode levar sim, Resh! Você salvou a festa! Dizem que se levar um desses pro Kessel lá no Centro, ele faz um caldo especial de lamber os dedos!",
+    next: null
+  },
+
   sul_rito_feito: {
     district: "sul",
+    bg: "../referencias/43_lugar_casa_vizinha_sul.jpg",
     speaker: "Vizinha do Sul",
-    portrait: "resh",
+    portrait: "vizinha_sul",
+    pos: "right",
     effects: {
       hypEvidence: {
         id: "hyp_cilindro_sul",
@@ -812,17 +1063,94 @@ window.KORBIA_SCENES = {
         note: "Era só a válvula empenada na rosca. Cilindro funcionando liso."
       }
     },
-    text: "Salvou o rito! Agora o cilindro novo dela vai carregar direitinho. Toma seus 2 Favores!",
+    text: "Salvou a festa de casa nova! Agora o cilindro novo dela vai carregar direitinho. Toma seus 2 Favores!",
     next: null
   },
 
   deposito_orin: {
     district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
     speaker: "Orin",
     portrait: "orin",
     pos: "left",
-    text: "Bem-vinda ao Largo da Sucata. Aqui quase não desce Autômato, dá pra trabalhar em paz. Quer comprar alguma peça ou saber do que caiu?",
+    text: "Bem-vinda ao Largo da Sucata. Aqui quase não desce Autômato, dá pra trabalhar em paz. Precisa de peça pro Torno, quer ajudar na triagem ou olhar as esquisitices da prateleira?",
+    choices: () => {
+      const order = window.VN.getDailyOrder();
+      return [
+        {
+          label: "Ajudar o Orin na triagem das redes de sucata",
+          cost: `-1 Carga Social · -10% Ferramentas · +1 Favor · +1 ${order.name}`,
+          requires: { battery: 1, tools: 10, flagNot: "triagemOrinHoje" },
+          effects: {
+            battery: -1, tools: -10, favors: 1,
+            addBag: { id: order.id, name: order.name, qty: 1 },
+            setFlag: "triagemOrinHoje",
+            advancePeriod: true
+          },
+          next: "deposito_orin_triagem"
+        },
+        {
+          label: "Ver peças de ofício no balcão",
+          cost: "Loja",
+          next: "deposito_orin_loja"
+        },
+        {
+          label: "Ver a prateleira de quinquilharias estranhas",
+          cost: "Colecionáveis",
+          next: "deposito_orin_quinquilharias"
+        },
+        {
+          label: "Perguntar o que caiu nas redes ultimamente",
+          cost: "Grátis",
+          next: "deposito_orin_papo"
+        },
+        { label: "Voltar ao Depósito", next: null }
+      ];
+    }
+  },
+
+  deposito_orin_triagem: {
+    district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
+    speaker: "Orin",
+    portrait: "orin",
+    pos: "left",
+    text: () => {
+      const order = window.VN.getDailyOrder();
+      return `Valeu demais pela mão! Toma 1 Favor pelo serviço — e separa essa ${order.name} que saiu inteirinha do lote pro Sr. Torno.`;
+    },
+    next: "deposito_orin"
+  },
+
+  deposito_orin_loja: {
+    district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
+    speaker: "Orin",
+    portrait: "orin",
+    pos: "left",
+    text: "Tudo medido e separado aqui no balcão. O que tá precisando?",
     choices: [
+      {
+        label: "Comprar Válvula de Bronze",
+        cost: "-1 Favor · +1 Válvula de Bronze",
+        requires: { favors: 1 },
+        effects: { favors: -1, addBag: { id: "valvula_bronze", name: "Válvula de Bronze", qty: 1 } },
+        next: "deposito_orin_comprou_peca"
+      },
+      {
+        label: "Comprar Engrenagem Fina",
+        cost: "-1 Favor · +1 Engrenagem Fina",
+        requires: { favors: 1 },
+        effects: { favors: -1, addBag: { id: "peca_fina", name: "Engrenagem Fina", qty: 1 } },
+        next: "deposito_orin_comprou_peca"
+      },
+      {
+        label: "Comprar Lente Reserva",
+        cost: "-1 Favor · +1 Lente Reserva",
+        requires: { favors: 1 },
+        effects: { favors: -1, addBag: { id: "lente_reserva", name: "Lente Reserva", qty: 1 } },
+        next: "deposito_orin_comprou_peca"
+      },
       {
         label: "Comprar Cristal Carregado pequeno",
         cost: "-2 Favores · +1 Cristal Carregado",
@@ -830,80 +1158,322 @@ window.KORBIA_SCENES = {
         effects: { favors: -2, addBag: { id: "cristal_bom", name: "Cristal Carregado", qty: 1 } },
         next: "deposito_orin_comprou"
       },
-      {
-        label: "Perguntar sobre peças diferentes nos últimos dias",
-        cost: "Grátis",
-        next: "deposito_orin_papo"
-      },
-      { label: "Voltar ao Depósito", next: null }
+      { label: "Voltar ao balcão", next: "deposito_orin" }
     ]
+  },
+
+  deposito_orin_comprou_peca: {
+    district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
+    speaker: "Orin",
+    portrait: "orin",
+    pos: "left",
+    text: "Peça boa, sem trinca. Só levar pro serviço!",
+    next: "deposito_orin_loja"
+  },
+
+  deposito_orin_quinquilharias: {
+    district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
+    speaker: "Orin",
+    portrait: "orin",
+    pos: "left",
+    text: () => {
+      const f = window.VN.state.flags;
+      if (f.pegou_bussola_ceu && f.pegou_ampulheta_cristal) {
+        return "Você já levou as duas esquisitices que eu tinha separadas! Se cair mais coisa curiosa nas redes, guardo pra você.";
+      }
+      return "Coisa velha que não serve pra caldeira nem pra balão, mas é bonita demais pra derreter. Quer levar alguma?";
+    },
+    choices: [
+      {
+        label: "Comprar Bússola que Aponta pra Cima",
+        cost: "-2 Favores · Colecionável",
+        requires: { favors: 2, flagNot: "pegou_bussola_ceu" },
+        effects: {
+          favors: -2,
+          setFlag: "pegou_bussola_ceu",
+          addBag: { id: "bussola_ceu", name: "Bússola que Aponta pra Cima", qty: 1 }
+        },
+        next: "deposito_orin_comprou_bussola"
+      },
+      {
+        label: "Comprar Ampulheta de Pó Cristalino",
+        cost: "-2 Favores · Colecionável",
+        requires: { favors: 2, flagNot: "pegou_ampulheta_cristal" },
+        effects: {
+          favors: -2,
+          setFlag: "pegou_ampulheta_cristal",
+          addBag: { id: "ampulheta_cristal", name: "Ampulheta de Pó Cristalino", qty: 1 }
+        },
+        next: "deposito_orin_comprou_ampulheta"
+      },
+      { label: "Voltar ao balcão", next: "deposito_orin" }
+    ]
+  },
+
+  deposito_orin_comprou_bussola: {
+    district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
+    speaker: "Orin",
+    cg: "assets/props/bussola_ceu.webp",
+    cgEffect: "prop",
+    text: "Agulha teimosa que só aponta pro céu! Já anota no caderno antes que esqueça onde achou.",
+    next: "deposito_orin_quinquilharias"
+  },
+
+  deposito_orin_comprou_ampulheta: {
+    district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
+    speaker: "Orin",
+    cg: "assets/props/ampulheta_cristal.webp",
+    cgEffect: "prop",
+    text: "Pó de madrepérola no lugar da areia — nunca vi outra igual. Já anota no caderno!",
+    next: "deposito_orin_quinquilharias"
   },
 
   deposito_orin_comprou: {
     district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
     speaker: "Orin",
     portrait: "orin",
     pos: "left",
     text: "Esse tá com o brilho madrepérola inteiro ainda. Cuida bem dele.",
-    next: null
+    next: "deposito_orin_loja"
   },
 
   deposito_orin_papo: {
     district: "deposito",
+    bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
     speaker: "Orin",
     portrait: "orin",
     pos: "left",
-    text: "Caiu bastante carcaça fina e uns soquetes curvos de metal nessa rede da direita. Se quiser fuçar lá, fica à vontade.",
-    next: null
+    text: "Caiu bastante carcaça fina e uns soquetes curvos de metal nessa rede da direita. Se quiser fuçar lá, fica à vontade — sempre sobra peça boa perdida no meio da sucata.",
+    next: "deposito_orin"
   },
 
   deposito_garimpo: {
     district: "deposito",
+    bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
     speaker: "Reshardy",
     portrait: "resh",
     pos: "left",
-    text: "Pilhas enormes de engrenagens, cilindros rachados e restos vindos dos Colossos. Um lugar perfeito pra procurar pistas sem Autômato fungando no cangote.",
-    choices: [
-      {
-        label: "Garimpar restos de mecanismo de Cog na pilha",
-        cost: "-1 Carga Social · -10% Ferramentas · +1 Fragmento de Implante",
-        requires: { battery: 1, tools: 10, flagNot: "garimpouHoje" },
-        effects: {
-          battery: -1, tools: -10,
-          addBag: { id: "frag_implante", name: "Fragmento de Implante (1/4 crânio)", qty: 1 },
-          setFlag: "garimpouHoje",
-          hypEvidence: {
-            id: "hyp_sabotagem",
-            evId: "deposito_sem_arrombamento",
-            delta: -2,
-            onlyIfExists: true,
-            text: "Soquetes do depósito têm desgaste natural, sem marca de ferramenta.",
-            note: "Os soquetes descartados mostram desgaste natural de meia-vida — sem sinal de sabotagem manual."
-          }
-        },
-        next: "deposito_garimpo_achou"
-      },
-      { label: "Voltar ao Depósito", next: null }
-    ]
+    text: () => {
+      if (window.VN.state.flags.garimpouHoje) {
+        return "Já revirei bem essa bancada hoje. Amanhã quando a rede despejar sucata nova eu volto pra dar outra olhada.";
+      }
+      return "Pilhas enormes de engrenagens, cilindros rachados e restos vindos das redes. Sempre aparece peça boa — ou alguma esquisitice esquecida — sem Autômato fungando no cangote.";
+    },
+    choices: () => {
+      const f = window.VN.state.flags;
+      const order = window.VN.getDailyOrder();
+      const list = [];
+      if (!f.achouFragImplante) {
+        list.push({
+          label: "Garimpar restos de mecanismo de Cog na pilha",
+          cost: "-1 Carga Social · -10% Ferramentas · +1 Fragmento de Implante",
+          requires: { battery: 1, tools: 10, flagNot: "garimpouHoje" },
+          effects: {
+            battery: -1, tools: -10,
+            addBag: { id: "frag_implante", name: "Fragmento de Implante (1/4 crânio)", qty: 1 },
+            setFlags: ["garimpouHoje", "achouFragImplante"],
+            hypEvidence: {
+              id: "hyp_sabotagem",
+              evId: "deposito_sem_arrombamento",
+              delta: -2,
+              onlyIfExists: true,
+              text: "Soquetes do depósito têm desgaste natural, sem marca de ferramenta.",
+              note: "Os soquetes descartados mostram desgaste natural de meia-vida — sem sinal de sabotagem manual."
+            }
+          },
+          next: "deposito_garimpo_achou"
+        });
+      } else if (!f.pegou_chave_corda) {
+        list.push({
+          label: "Fuçar a pilha mais funda de peças de latão",
+          cost: "-1 Carga Social · -10% Ferramentas · +1 Válvula de Bronze · +1 Colecionável",
+          requires: { battery: 1, tools: 10, flagNot: "garimpouHoje" },
+          effects: {
+            battery: -1, tools: -10,
+            addBag: { id: "valvula_bronze", name: "Válvula de Bronze", qty: 1 },
+            setFlags: ["garimpouHoje", "pegou_chave_corda"]
+          },
+          next: "deposito_garimpo_chave"
+        });
+      } else if (!f.pegou_diapasao_mudo) {
+        list.push({
+          label: "Procurar algo fora do comum entre os restos finos",
+          cost: "-1 Carga Social · -10% Ferramentas · +1 Colecionável",
+          requires: { battery: 1, tools: 10, flagNot: "garimpouHoje" },
+          effects: {
+            battery: -1, tools: -10,
+            addBag: { id: "diapasao_mudo", name: "Diapasão Mudo de Madrepérola", qty: 1 },
+            setFlags: ["garimpouHoje", "pegou_diapasao_mudo"]
+          },
+          next: "deposito_garimpo_diapasao"
+        });
+      } else {
+        list.push({
+          label: `Procurar ${order.name} no lote de hoje`,
+          cost: `-1 Carga Social · -10% Ferramentas · +1 ${order.name}`,
+          requires: { battery: 1, tools: 10, flagNot: "garimpouHoje" },
+          effects: {
+            battery: -1, tools: -10,
+            addBag: { id: order.id, name: order.name, qty: 1 },
+            setFlag: "garimpouHoje"
+          },
+          next: "deposito_garimpo_peca"
+        });
+      }
+      list.push({ label: "Voltar ao Depósito", next: null });
+      return list;
+    }
   },
 
   deposito_garimpo_achou: {
     district: "deposito",
+    bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
     speaker: "Reshardy",
-    portrait: "resh",
+    portrait: "resh_seria",
     pos: "left",
     text: "Achei um soquete curvo de implante craniano! Não tem marca de arrombamento nenhum — é desgaste puro de fábrica. Já dá pra riscar sabotagem das minhas suspeitas.",
     next: null
   },
 
-  dormir_casa: {
-    district: "sul",
+  deposito_garimpo_chave: {
+    district: "deposito",
+    bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
+    speaker: "Reshardy",
+    cg: "assets/props/chave_corda.webp",
+    cgEffect: "prop",
+    effects: {
+      addBag: { id: "chave_corda", name: "Chave de Corda sem Fechadura", qty: 1 }
+    },
+    text: "Olha só: uma Válvula de Bronze novinha... e presa numa rede tinha uma chave de corda cheia de engrenagenzinhas! Não abre nada que eu conheça, mas vou guardar.",
+    next: null
+  },
+
+  deposito_garimpo_diapasao: {
+    district: "deposito",
+    bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
+    speaker: "Reshardy",
+    cg: "assets/props/diapasao_mudo.webp",
+    cgEffect: "prop",
+    text: "Que estranho... um diapasão de latão com um cristal madrepérola na base. Bati na mesa e não fez som nenhum — deve estar quebrado. Mesmo assim é lindo, vou guardar comigo.",
+    next: null
+  },
+
+  deposito_garimpo_peca: {
+    district: "deposito",
+    bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
     speaker: "Reshardy",
     portrait: "resh",
     pos: "left",
-    effects: { sleep: true },
-    text: "Chego no meu casco no Sul, tiro as botas e o espartilho. Amanhã o corre por Korbia continua.",
-    next: "acordar_dia"
+    text: () => {
+      const order = window.VN.getDailyOrder();
+      return `Garimpo rendeu! Achei 1 ${order.name} em bom estado — dá certinho pra encomenda do Sr. Torno hoje.`;
+    },
+    next: null
+  },
+
+  sul_casa_resh: {
+    district: "sul",
+    bg: "../referencias/38_lugar_quarto_resh.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: () => {
+      const s = window.VN.state;
+      if (s.periodIndex === 2 || s.battery === 0) {
+        return "Meu cantinho no casco do Sul. A lamparina tá baixa e a cama de retalhos tá chamando — já deu por hoje, ou ainda quero ajeitar alguma coisa?";
+      }
+      return "Meu cantinho no casco do Sul. A cama de retalhos num canto, a escotilha aberta pros balões e meus cilindros de água e pasta na prateleira. Bom respirar um segundo longe da barulheira das passarelas.";
+    },
+    choices: [
+      {
+        label: "Dormir até amanhã",
+        cost: "Recarrega Carga Social (5/5) · Próximo dia",
+        next: "dormir_casa"
+      },
+      {
+        label: "Respirar fundo olhando os balões pela escotilha",
+        cost: "Grátis · +1 Carga Social (1x/dia)",
+        requires: { batteryBelow: 5, flagNot: "respirouCasaHoje" },
+        effects: { battery: 1, setFlag: "respirouCasaHoje" },
+        next: "sul_casa_escotilha"
+      },
+      {
+        label: "Carregar minha pasta nutritiva do dia nos cilindros",
+        cost: "Grátis · +1 Pasta Nutritiva (dura 1 dia)",
+        requires: { flagNot: "carregouPastaHoje" },
+        effects: {
+          setFlag: "carregouPastaHoje",
+          addBag: { id: "pasta_nutritiva", name: "Carga de Pasta Nutritiva", qty: 1 }
+        },
+        next: "sul_casa_cilindros"
+      },
+      {
+        label: "Comer minha pasta nutritiva aqui mesmo",
+        cost: "-1 Pasta Nutritiva · Mata a fome (+0 energia)",
+        requires: { bag: "pasta_nutritiva", flagNot: "comeuHoje" },
+        effects: {
+          removeBag: { id: "pasta_nutritiva", qty: 1 },
+          setFlag: "comeuHoje"
+        },
+        next: "sul_casa_comeu_pasta"
+      },
+      { label: "Sair de casa", next: null }
+    ]
+  },
+
+  sul_casa_escotilha: {
+    district: "sul",
+    bg: "../referencias/38_lugar_quarto_resh.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Apoio os cotovelos na borda de latão da escotilha e fico só escutando o vento passar pelos balões lá fora. Cinco minutos sem ninguém puxando minha manga já devolvem um pouco do fôlego (+1 Carga Social).",
+    next: "sul_casa_resh"
+  },
+
+  sul_casa_cilindros: {
+    district: "sul",
+    bg: "../referencias/38_lugar_quarto_resh.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Os dois cilindros de latão na prateleira tão firmes: água limpa no da esquerda, pasta nutritiva circulando no da direita. Encho minha carga do dia — só dura um dia, mas vou comer antes disso... ou trocar num caldão quente lá no Kessel.",
+    next: "sul_casa_resh"
+  },
+
+  sul_casa_comeu_pasta: {
+    district: "sul",
+    bg: "../referencias/38_lugar_quarto_resh.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Tiro a tampa do cilindro e mando a pasta nutritiva pra dentro. Mata a fome e segura o tranco, mas nem compara com o caldo quente do Kessel — só lá que dá um ânimo de verdade.",
+    next: "sul_casa_resh"
+  },
+
+  dormir_casa: {
+    district: "sul",
+    bg: "../referencias/38_lugar_quarto_resh.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    sleepTransition: true,
+    text: () => {
+      const f = window.VN.state.flags;
+      if (!f.comeuHoje && window.VN.hasBag("pasta_nutritiva")) {
+        return "Resh come a pasta nutritiva da bolsa antes de dormir, tira as botas e o espartilho e se deita. Amanhã o corre por Korbia continua.";
+      }
+      if (!f.comeuHoje) {
+        return "Resh dá uma golada na pasta do cilindro do quarto antes de dormir, tira as botas e o espartilho e se deita. Amanhã o corre por Korbia continua.";
+      }
+      return "Chego no meu casco no Sul, tiro as botas e o espartilho. Amanhã o corre por Korbia continua.";
+    },
+    next: () => (window.VN.state.flags.zoioNoZoio && !window.VN.state.flags.ato1Fechado) ? "fechamento_ato1_1" : "acordar_dia"
   },
 
   dormir_estrelas: {
@@ -911,8 +1481,34 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     portrait: "resh",
     pos: "left",
-    effects: { sleep: true },
-    text: "Estico a manta na Passarela das Estrelas, tiro a diadema e deixo o silêncio acima das nuvens limpar a cabeça. É aqui que o mundo finalmente para de falar.",
+    sleepTransition: true,
+    text: () => {
+      const f = window.VN.state.flags;
+      if (!f.comeuHoje && window.VN.hasBag("pasta_nutritiva")) {
+        return "Resh come a pasta nutritiva da bolsa olhando as estrelas, estica a manta na passarela, tira a diadema e se deita. É aqui que o mundo finalmente para de falar.";
+      }
+      return "Estico a manta na Passarela das Estrelas, tiro a diadema e deixo o silêncio acima das nuvens limpar a cabeça. É aqui que o mundo finalmente para de falar.";
+    },
+    next: () => (window.VN.state.flags.zoioNoZoio && !window.VN.state.flags.ato1Fechado) ? "fechamento_ato1_1" : "acordar_dia"
+  },
+
+  fechamento_ato1_1: {
+    district: "leste",
+    bg: "../referencias/39_lugar_oficina_torno.jpg",
+    speaker: "Reshardy",
+    portrait: "resh_seria",
+    pos: "left",
+    effects: { setFlag: "ato1Fechado" },
+    text: "Não preguei o olho direito pensando naquele segundo de silêncio na ponte. Cheguei na oficina antes mesmo do Sr. Torno abrir a escotilha — ele olhou direto nos meus olhos. E eu preciso saber por quê.",
+    next: "fechamento_ato1_2"
+  },
+
+  fechamento_ato1_2: {
+    district: "leste",
+    bg: "../referencias/frame_oficina_aquarela.jpg",
+    speaker: "Fim do Ato 1 · A Fissura",
+    portrait: null,
+    text: "Resh baixa as três lentes na bancada, estudando em silêncio o brilho madrepérola de um cristal. A rotina de Korbia já não é mais a mesma — continue explorando, testando hipóteses no caderno e juntando pistas e quinquilharias até a chegada do Ato 2.",
     next: "acordar_dia"
   },
 

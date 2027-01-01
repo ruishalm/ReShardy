@@ -64,7 +64,12 @@
   - Centro Denso: [`./referencias/22_distrito_centro_cruzamento_denso.jpg`](./referencias/22_distrito_centro_cruzamento_denso.jpg)
   - Norte (Encontro Autômato): [`./referencias/20_distrito_norte_setor_alto.jpg`](./referencias/20_distrito_norte_setor_alto.jpg) *(falta gerar a versão ampla clicável do distrito)*
 - [ ] **Artes dos Lugares ("Entrar" dentro de cada ponto clicável):**
-  - [x] Oficina do Velhinho & Resh (`renders/frame_oficina_aquarela.jpg`)
+  - [x] Oficina do Velhinho & Resh (`renders/frame_oficina_aquarela.jpg`) — *frame de match-cut com a Resh em cena (não serve como fundo vazio de VN)*
+  - [x] Interior vazio da Oficina do Sr. Torno (`referencias/39_lugar_oficina_torno.jpg`)
+  - [x] Ateliê da Mina — Costureira (`referencias/40_lugar_atelie_mina.jpg`)
+  - [x] Ferro-Velho / Depósito de Peças do Orin (`referencias/41_lugar_ferrovelho_orin.jpg`)
+  - [x] Posto de Vigia do Varek (`referencias/42_lugar_posto_varek.jpg`)
+  - [x] Casa da Vizinha / Rito do Cilindro no Sul (`referencias/43_lugar_casa_vizinha_sul.jpg`)
   - [x] Balcão do Balão-Lámen (`referencias/30_lugar_balao_lamen.jpg`)
   - [x] Biblioteca do Velho Doido (`referencias/31_lugar_biblioteca_velho_doido.jpg`)
   - [x] Caldeiraria / Forja do Rebit (`referencias/32_lugar_caldeiraria_rebit.jpg`)
@@ -96,5 +101,5 @@ Fluxo de transição: **Splash 1 → Desenho 1 → Objeto Entrada (Cristal Madre
 
 ## Coisas Pendentes para Gerar (Sessão 2026-12-30)
 
-- [ ] **Placa / Painel estilizado para nome dos lugares (aquarela + latão):** substituirá a tag simples no **topo centralizado** do modo exploração (`#dialogue-box.console-only #speaker-tag`).
-- [ ] **Character sheet + sprite do Velho Doido (Velho Guardião da História):** hoje usa `torno.png` como placeholder na biblioteca do Oeste (`31_lugar_biblioteca_velho_doido.jpg`). *Pendente de roteiro: desenvolver melhor a história, personalidade e arco dele.*
+- [x] **Placa / Painel estilizado para nome dos lugares (aquarela + latão):** recortada em `vn/assets/ui/placa-local.webp` e aplicada em `#speaker-tag` com engrenagens girando nas alças laterais.
+- [x] **Character sheet + sprite do Velho Doido (Velho Guardião da História):** `character-sheet-veio-doido.webp` recortado em `vn/assets/sprites/velho_doido.png` e ligado com o fundo `31_lugar_biblioteca_velho_doido.jpg`. *Pendente de roteiro: desenvolver melhor a história, personalidade e arco dele.*

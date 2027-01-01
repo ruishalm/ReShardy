@@ -1,0 +1,108 @@
+{
+  "format": "audio-suite-arrangement-v1",
+  "exportedAt": "2026-12-31T04:39:08.819Z",
+  "current": {
+    "id": "custom_myb2qu4z_hiar",
+    "name": "Reshardy - Passrela",
+    "color": "#5cc8b4",
+    "savedAt": "2026-12-31T04:39:08.818Z",
+    "bpm": 45,
+    "volume": 75,
+    "globalFormula": "phi",
+    "globalScale": "dorian",
+    "modules": [
+      {
+        "name": "Vento do Deserto",
+        "enabled": true,
+        "solo": false,
+        "instrument": "vento",
+        "timbreFormula": "phi",
+        "pitchPercent": 75,
+        "pitchFormula": "pi",
+        "durationPercent": 100,
+        "durationFormula": "beatty",
+        "intensityPercent": 100,
+        "dynamicsFormula": "sine"
+      },
+      {
+        "name": "Vento do Deserto",
+        "enabled": true,
+        "solo": false,
+        "instrument": "vento",
+        "timbreFormula": "sine",
+        "pitchPercent": 100,
+        "pitchFormula": "phi",
+        "durationPercent": 100,
+        "durationFormula": "thue",
+        "intensityPercent": 100,
+        "dynamicsFormula": "phi"
+      },
+      {
+        "name": "Vento do Deserto",
+        "enabled": true,
+        "solo": false,
+        "instrument": "vento",
+        "timbreFormula": "static",
+        "pitchPercent": 60,
+        "pitchFormula": "harmony",
+        "durationPercent": 100,
+        "durationFormula": "drone",
+        "intensityPercent": 100,
+        "dynamicsFormula": "logistic"
+      }
+    ]
+  },
+  "savedPresets": [
+    {
+      "id": "custom_myb2qu4z_hiar",
+      "name": "Reshardy - Passrela",
+      "color": "#5cc8b4",
+      "savedAt": "2026-12-31T04:39:08.818Z",
+      "bpm": 45,
+      "volume": 75,
+      "globalFormula": "phi",
+      "globalScale": "dorian",
+      "modules": [
+        {
+          "name": "Vento do Deserto",
+          "enabled": true,
+          "solo": false,
+          "instrument": "vento",
+          "timbreFormula": "phi",
+          "pitchPercent": 75,
+          "pitchFormula": "pi",
+          "durationPercent": 100,
+          "durationFormula": "beatty",
+          "intensityPercent": 100,
+          "dynamicsFormula": "sine"
+        },
+        {
+          "name": "Vento do Deserto",
+          "enabled": true,
+          "solo": false,
+          "instrument": "vento",
+          "timbreFormula": "sine",
+          "pitchPercent": 100,
+          "pitchFormula": "phi",
+          "durationPercent": 100,
+          "durationFormula": "thue",
+          "intensityPercent": 100,
+          "dynamicsFormula": "phi"
+        },
+        {
+          "name": "Vento do Deserto",
+          "enabled": true,
+          "solo": false,
+          "instrument": "vento",
+          "timbreFormula": "static",
+          "pitchPercent": 60,
+          "pitchFormula": "harmony",
+          "durationPercent": 100,
+          "durationFormula": "drone",
+          "intensityPercent": 100,
+          "dynamicsFormula": "logistic"
+        }
+      ]
+    }
+  ]
+}

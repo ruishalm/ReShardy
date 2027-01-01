@@ -17,7 +17,7 @@
     hypotheses: [],
     focusedHypId: null,
     flags: {},
-    currentScene: "intro_1"
+    currentScene: "abertura_1"
   });
 
   const PERIODS = [
@@ -25,6 +25,17 @@
     { id: "tarde", label: "Tarde" },
     { id: "noite", label: "Noite" }
   ];
+
+  const DAILY_ORDERS = [
+    { id: "valvula_bronze", name: "Válvula de Bronze" },
+    { id: "peca_fina", name: "Engrenagem Fina" },
+    { id: "lente_reserva", name: "Lente Reserva" }
+  ];
+
+  function getDailyOrder() {
+    const idx = Math.max(0, (state.day - 1) % DAILY_ORDERS.length);
+    return DAILY_ORDERS[idx];
+  }
 
   const state = defaultState();
 
@@ -51,7 +62,13 @@
     bookContent: document.getElementById("book-content"),
     escOverlay: document.getElementById("esc-overlay"),
     escMsg: document.getElementById("esc-msg"),
+    sleepCurtain: document.getElementById("sleep-curtain"),
+    sleepCurtainText: document.getElementById("sleep-curtain-text"),
+    titleScreen: document.getElementById("title-screen"),
+    titleContinue: document.getElementById("title-continue"),
+    titleNew: document.getElementById("title-new"),
     sceneBg: document.getElementById("scene-bg"),
+    roomProps: document.getElementById("room-props"),
     cgLayer: document.getElementById("cg-layer"),
     cgImg: document.getElementById("cg-img"),
     nightLights: document.getElementById("night-lights"),
@@ -198,9 +215,43 @@
       delete state.flags.helpedVarekToday;
       delete state.flags.helpedSulToday;
       delete state.flags.garimpouHoje;
+      delete state.flags.respirouCasaHoje;
+      delete state.flags.carregouPastaHoje;
+      delete state.flags.comeuHoje;
+      delete state.flags.entregouPecaHoje;
+      delete state.flags.triagemOrinHoje;
+      delete state.flags.pegouCogumeloHoje;
+      removeBag({ id: "pasta_nutritiva", qty: 99 });
     }
   }
 
+  // Visibility gate: hide choices whose narrative/item/hypothesis prerequisites
+  // aren't met yet (prevents spoilers and "Já feito" clutter).
+  function isChoiceVisible(req) {
+    if (!req) return true;
+    if (req.flag && !state.flags[req.flag]) return false;
+    if (req.flagNot && state.flags[req.flagNot]) return false;
+    if (req.bag && !hasBag(req.bag)) return false;
+    if (req.batteryBelow && state.battery >= req.batteryBelow) return false;
+    if (req.toolsBelow && state.tools >= req.toolsBelow) return false;
+    if (req.hypConfirmed) {
+      const h = state.hypotheses.find((x) => x.id === req.hypConfirmed);
+      if (!h || h.stage !== "confirmed") return false;
+    }
+    if (req.hypDiscarded) {
+      const h = state.hypotheses.find((x) => x.id === req.hypDiscarded);
+      if (!h || h.stage !== "discarded") return false;
+    }
+    if (req.hypExists && !state.hypotheses.some((x) => x.id === req.hypExists)) return false;
+    if (req.hypNotExists && state.hypotheses.some((x) => x.id === req.hypNotExists)) return false;
+    if (req.hypNotResolved) {
+      const h = state.hypotheses.find((x) => x.id === req.hypNotResolved);
+      if (!h || h.stage === "confirmed" || h.stage === "discarded") return false;
+    }
+    return true;
+  }
+
+  // Resource gate: keep visible, disabled with a hint when out of resources.
   function meetsRequires(req) {
     if (!req) return { ok: true };
     if (req.battery && state.battery < req.battery) {
@@ -212,48 +263,11 @@
     if (req.tools && state.tools < req.tools) {
       return { ok: false, reason: "Ferramentas gastas (conserte no Rebit)" };
     }
-    if (req.toolsBelow && state.tools >= req.toolsBelow) {
-      return { ok: false, reason: "Já estão em 100%" };
-    }
-    if (req.bag && !hasBag(req.bag)) {
-      return { ok: false, reason: "Falta item na bolsa" };
-    }
     if (req.bagNot && hasBag(req.bagNot)) {
-      return { ok: false, reason: "Você já tem uma tigela pro Cog" };
-    }
-    if (req.flag && !state.flags[req.flag]) {
-      return { ok: false, reason: "Requer descoberta anterior" };
-    }
-    if (req.flagNot && state.flags[req.flagNot]) {
-      return { ok: false, reason: "Já feito" };
-    }
-    if (req.hypConfirmed) {
-      const h = state.hypotheses.find((x) => x.id === req.hypConfirmed);
-      if (!h || h.stage !== "confirmed") {
-        return { ok: false, reason: "Requer hipótese confirmada" };
-      }
-    }
-    if (req.hypDiscarded) {
-      const h = state.hypotheses.find((x) => x.id === req.hypDiscarded);
-      if (!h || h.stage !== "discarded") {
-        return { ok: false, reason: "Requer hipótese descartada" };
-      }
-    }
-    if (req.hypExists) {
-      if (!state.hypotheses.some((x) => x.id === req.hypExists)) {
-        return { ok: false, reason: "Hipótese ainda não anotada" };
-      }
-    }
-    if (req.hypNotExists) {
-      if (state.hypotheses.some((x) => x.id === req.hypNotExists)) {
-        return { ok: false, reason: "Já anotada" };
-      }
-    }
-    if (req.hypNotResolved) {
-      const h = state.hypotheses.find((x) => x.id === req.hypNotResolved);
-      if (!h || h.stage === "confirmed" || h.stage === "discarded") {
-        return { ok: false, reason: h ? "Já resolvida" : "Hipótese ainda não anotada" };
-      }
+      return {
+        ok: false,
+        reason: req.bagNot === "tigela_cog" ? "Você já tem uma tigela pro Cog" : "Você já tem esse item na bolsa"
+      };
     }
     return { ok: true };
   }
@@ -400,49 +414,237 @@
     tick();
   }
 
+  let bgRequestId = 0;
+  let activePortraitKey = null;
+  let portraitExitTimer = null;
+  let isTransitioning = false;
+
+  function setSceneBg(src) {
+    if (!src) return;
+    if (els.sceneBg.getAttribute("src") === src && els.sceneBg.style.opacity !== "0") return;
+    const reqId = ++bgRequestId;
+    els.sceneBg.style.opacity = "0";
+    const preload = new Image();
+    const swap = () => {
+      if (reqId !== bgRequestId) return;
+      els.sceneBg.src = src;
+      requestAnimationFrame(() => {
+        if (reqId === bgRequestId) els.sceneBg.style.opacity = "1";
+      });
+    };
+    preload.onload = swap;
+    preload.onerror = swap;
+    preload.src = src;
+    if (preload.complete) setTimeout(swap, 140);
+  }
+
+  function runSleepTransition(nextSceneId) {
+    if (isTransitioning) return;
+    isTransitioning = true;
+    stopTyping();
+    els.sleepCurtainText.textContent = `Dia ${state.day + 1} · Manhã`;
+    els.sleepCurtain.classList.add("active");
+    setTimeout(() => {
+      applyEffects({ sleep: true });
+      activePortraitKey = null;
+      startScene(nextSceneId);
+    }, 950);
+    setTimeout(() => {
+      els.sleepCurtain.classList.remove("active");
+    }, 1150);
+    setTimeout(() => {
+      isTransitioning = false;
+    }, 2100);
+  }
+
+  function renderNightLights(lights, { alwaysLit = false, isInterior = false } = {}) {
+    els.nightLights.classList.remove("hidden");
+    els.nightLights.innerHTML = "";
+    els.nightLights.classList.toggle("always-lit", alwaysLit);
+    els.nightLights.classList.toggle("interior-lights", isInterior);
+    (lights || []).forEach((pt, idx) => {
+      const glow = document.createElement("div");
+      glow.className = "light-glow";
+      const r = pt.r || 8;
+      const sizePct = isInterior
+        ? Math.max(2.2, Math.min(18, r * 0.48))
+        : Math.max(2.4, r * 0.72);
+      const intensity = isInterior
+        ? Math.max(0.22, Math.min(0.62, 0.18 + (r / 28) * 0.44))
+        : Math.max(0.35, Math.min(1, 0.28 + (r / 14) * 0.72));
+      glow.style.width = `${sizePct}%`;
+      glow.style.left = `${pt.x}%`;
+      glow.style.top = `${pt.y}%`;
+      glow.style.setProperty("--light-alpha", intensity.toFixed(2));
+      glow.style.transitionDelay = `${((idx % 8) * 0.08).toFixed(2)}s`;
+      glow.style.animationDelay = `${((idx * 0.43) % 2.4).toFixed(2)}s`;
+      els.nightLights.appendChild(glow);
+    });
+  }
+
+  function renderRoomProps(bgSrc) {
+    els.roomProps.classList.remove("hidden");
+    els.roomProps.innerHTML = "";
+    const props = (window.KORBIA_WORLD.roomProps && window.KORBIA_WORLD.roomProps[bgSrc]) || [];
+    const extraGlows = [];
+    props.forEach((p) => {
+      if (!hasBag(p.id)) return;
+      const img = document.createElement("img");
+      img.className = "room-prop";
+      img.src = p.src;
+      img.alt = p.name || p.id;
+      img.style.left = `${p.x}%`;
+      img.style.top = `${p.y}%`;
+      img.style.height = `${p.h}%`;
+      els.roomProps.appendChild(img);
+      if (p.nightGlow) extraGlows.push(p.nightGlow);
+    });
+    return extraGlows;
+  }
+
   function renderDistrict(districtId) {
     stopTyping();
     state.district = districtId;
     state.currentScene = null;
     const dist = window.KORBIA_WORLD.districts[districtId];
-    els.sceneBg.style.opacity = "0";
-    setTimeout(() => {
-      els.sceneBg.src = dist.bg;
-      els.sceneBg.style.opacity = "1";
-    }, 120);
+    setSceneBg(dist.bg);
 
-    // Night lights
-    els.nightLights.innerHTML = "";
-    (dist.lights || []).forEach((pt) => {
-      const glow = document.createElement("div");
-      glow.className = "light-glow";
-      glow.style.left = `${pt.x}%`;
-      glow.style.top = `${pt.y}%`;
-      els.nightLights.appendChild(glow);
-    });
+    els.roomProps.innerHTML = "";
+    renderNightLights(dist.lights, { alwaysLit: districtId === "estrelas", isInterior: false });
 
-    // Hotspots
+    // Interactive SVG glow/steam zones (name appears only on hover) + rectangular nav button
     els.hotspotsLayer.innerHTML = "";
+    els.hotspotsLayer.classList.remove("reveal-zones");
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "zones-svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("preserveAspectRatio", "none");
+    const defs = document.createElementNS(svgNS, "defs");
+    const filter = document.createElementNS(svgNS, "filter");
+    filter.setAttribute("id", "zone-glow");
+    filter.setAttribute("x", "-10%");
+    filter.setAttribute("y", "-10%");
+    filter.setAttribute("width", "120%");
+    filter.setAttribute("height", "120%");
+    const blur = document.createElementNS(svgNS, "feGaussianBlur");
+    blur.setAttribute("stdDeviation", "1.4");
+    filter.appendChild(blur);
+    defs.appendChild(filter);
+    svg.appendChild(defs);
+    els.hotspotsLayer.appendChild(svg);
+
+    const tooltip = document.createElement("div");
+    tooltip.id = "zone-tooltip";
+    els.hotspotsLayer.appendChild(tooltip);
+
+    const triggerHotspot = (hs) => {
+      if (hs.action.type === "goto") renderDistrict(hs.action.district);
+      else if (hs.action.type === "scene") startScene(hs.action.sceneId);
+    };
+
     dist.hotspots.forEach((hs) => {
-      const btn = document.createElement("button");
-      btn.className = "hotspot" + (hs.kind ? ` hotspot-${hs.kind}` : "");
-      btn.style.left = `${hs.x}%`;
-      btn.style.top = `${hs.y}%`;
-      btn.textContent = hs.label;
-      btn.addEventListener("click", () => {
-        if (hs.action.type === "goto") {
-          renderDistrict(hs.action.district);
-        } else if (hs.action.type === "scene") {
-          startScene(hs.action.sceneId);
+      if (hs.onlyNight && state.periodIndex !== 2) return;
+      if (hs.nav) {
+        const navBtn = document.createElement("button");
+        navBtn.className = "hotspot-nav";
+        navBtn.textContent = hs.label;
+        navBtn.addEventListener("click", () => triggerHotspot(hs));
+        els.hotspotsLayer.appendChild(navBtn);
+        return;
+      }
+
+      if (hs.poly) {
+        const g = document.createElementNS(svgNS, "g");
+        g.setAttribute("class", "zone-hit" + (hs.kind === "sleep" ? " zone-sleep" : ""));
+        g.setAttribute("role", "button");
+        g.setAttribute("tabindex", "0");
+        g.setAttribute("aria-label", hs.label);
+        g.setAttribute("data-label", hs.label);
+
+        const aura = document.createElementNS(svgNS, "polygon");
+        aura.setAttribute("class", "zone-aura");
+        aura.setAttribute("points", hs.poly);
+        aura.setAttribute("filter", "url(#zone-glow)");
+
+        const shape = document.createElementNS(svgNS, "polygon");
+        shape.setAttribute("class", "zone-shape");
+        shape.setAttribute("points", hs.poly);
+
+        g.appendChild(aura);
+        g.appendChild(shape);
+        svg.appendChild(g);
+
+        const marker = document.createElement("div");
+        marker.className = "zone-marker" + (hs.kind === "sleep" ? " is-sleep" : "");
+        marker.style.left = `${hs.x}%`;
+        marker.style.top = `${hs.y}%`;
+        marker.innerHTML =
+          `<span class="zone-halo"></span>` +
+          `<span class="zone-beacon"></span>` +
+          `<span class="zone-steam" style="--sx:-10px"></span>` +
+          `<span class="zone-steam s2" style="--sx:14px"></span>` +
+          `<span class="zone-steam s3" style="--sx:-3px"></span>` +
+          `<span class="zone-spark" style="--ox:-28px;--sx:-42px"></span>` +
+          `<span class="zone-spark sp2" style="--ox:24px;--sx:36px"></span>` +
+          `<span class="zone-spark sp3" style="--ox:-8px;--sx:10px"></span>` +
+          `<span class="zone-spark sp4" style="--ox:34px;--sx:18px"></span>`;
+        els.hotspotsLayer.appendChild(marker);
+
+        let maskImg = null;
+        if (hs.mask) {
+          maskImg = document.createElement("img");
+          maskImg.className = "zone-mask-img";
+          maskImg.src = hs.mask;
+          maskImg.alt = "";
+          els.hotspotsLayer.appendChild(maskImg);
         }
-      });
-      els.hotspotsLayer.appendChild(btn);
+
+        const showHover = () => {
+          marker.classList.add("is-hovered");
+          if (maskImg) maskImg.classList.add("is-hovered");
+          tooltip.textContent = hs.label;
+          tooltip.style.left = `${hs.x}%`;
+          tooltip.style.top = `${Math.max(18, hs.y - 6)}%`;
+          tooltip.className = "visible" + (hs.kind === "sleep" ? " is-sleep" : "");
+        };
+        const hideHover = () => {
+          marker.classList.remove("is-hovered");
+          if (maskImg) maskImg.classList.remove("is-hovered");
+          tooltip.className = "";
+        };
+
+        g.addEventListener("mouseenter", showHover);
+        g.addEventListener("mouseleave", hideHover);
+        g.addEventListener("focus", showHover);
+        g.addEventListener("blur", hideHover);
+        g.addEventListener("click", () => {
+          hideHover();
+          triggerHotspot(hs);
+        });
+        g.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            hideHover();
+            triggerHotspot(hs);
+          }
+        });
+      }
     });
 
-    // Hide CG & portrait; stage enters exploration mode (16:9 art above compact dock)
+    // Hide CG & fade portrait out smoothly; stage enters exploration mode
     els.cgLayer.classList.add("hidden");
-    els.cgLayer.classList.remove("cg-stare", "cg-insert");
-    els.portraitLayer.classList.add("hidden");
+    els.cgLayer.classList.remove("cg-stare", "cg-insert", "cg-prop", "cg-enter");
+    activePortraitKey = null;
+    if (!els.portraitLayer.classList.contains("hidden")) {
+      els.portraitLayer.classList.add("portrait-exit");
+      if (portraitExitTimer) clearTimeout(portraitExitTimer);
+      portraitExitTimer = setTimeout(() => {
+        els.portraitLayer.classList.add("hidden");
+        els.portraitLayer.classList.remove("portrait-exit");
+      }, 260);
+    }
+    els.dialogueBox.classList.remove("box-enter");
     els.stage.classList.add("exploring");
     els.dialogueBox.classList.add("console-only");
     els.speakerTag.textContent = dist.name;
@@ -464,54 +666,108 @@
     if (!scene) return;
     state.currentScene = sceneId;
 
+    const wasExploring = els.stage.classList.contains("exploring");
+    if (portraitExitTimer) {
+      clearTimeout(portraitExitTimer);
+      portraitExitTimer = null;
+    }
+
+    const prevDistrict = state.district;
     if (scene.district) {
       state.district = scene.district;
-      const dist = window.KORBIA_WORLD.districts[scene.district];
-      if (dist && els.sceneBg.getAttribute("src") !== dist.bg) {
-        els.sceneBg.src = dist.bg;
+    }
+    const targetBg = scene.bg || (window.KORBIA_WORLD.districts[state.district] && window.KORBIA_WORLD.districts[state.district].bg);
+    if (targetBg) {
+      setSceneBg(targetBg);
+    }
+    if (scene.effects) applyEffects(scene.effects);
+
+    const isCardCg = scene.cg && (scene.cgEffect === "insert" || scene.cgEffect === "prop");
+    if (scene.cg && !isCardCg) {
+      els.nightLights.classList.add("hidden");
+      els.roomProps.classList.add("hidden");
+    } else if (scene.bg) {
+      const propGlows = renderRoomProps(scene.bg);
+      const intLights = (window.KORBIA_WORLD.interiorLights && window.KORBIA_WORLD.interiorLights[scene.bg]) || [];
+      renderNightLights([...intLights, ...propGlows], { alwaysLit: false, isInterior: true });
+    } else {
+      els.roomProps.innerHTML = "";
+      if (scene.district !== prevDistrict || els.nightLights.classList.contains("interior-lights")) {
+        const d = window.KORBIA_WORLD.districts[state.district];
+        renderNightLights(d ? d.lights : [], { alwaysLit: state.district === "estrelas", isInterior: false });
+      } else {
+        els.nightLights.classList.remove("hidden");
       }
     }
 
-    if (scene.effects) applyEffects(scene.effects);
-
     els.hotspotsLayer.innerHTML = "";
     if (scene.cg) {
+      const wasHidden = els.cgLayer.classList.contains("hidden");
       els.cgImg.src = scene.cg;
       els.cgLayer.classList.remove("hidden");
       els.cgLayer.classList.toggle("cg-stare", scene.cgEffect === "stare");
       els.cgLayer.classList.toggle("cg-insert", scene.cgEffect === "insert");
+      els.cgLayer.classList.toggle("cg-prop", scene.cgEffect === "prop");
+      if (wasHidden) {
+        els.cgLayer.classList.remove("cg-enter");
+        void els.cgLayer.offsetWidth;
+        els.cgLayer.classList.add("cg-enter");
+      }
+      activePortraitKey = null;
       els.portraitLayer.className = "hidden";
     } else {
       els.cgLayer.classList.add("hidden");
-      els.cgLayer.classList.remove("cg-stare", "cg-insert");
+      els.cgLayer.classList.remove("cg-stare", "cg-insert", "cg-prop", "cg-enter");
       const portraitSrc = scene.portrait && window.KORBIA_WORLD.portraits[scene.portrait];
       if (portraitSrc) {
         const pos = scene.pos || "center";
-        els.portraitLayer.className = `pos-${pos} sprite-enter`;
+        const facing = (window.KORBIA_WORLD.portraitFacing && window.KORBIA_WORLD.portraitFacing[scene.portrait]) || "front";
+        const shouldFlip = typeof scene.flip === "boolean"
+          ? scene.flip
+          : (pos === "right" && facing === "right") || (pos === "left" && facing === "left");
+        const nextKey = `${scene.portrait}|${pos}|${shouldFlip}`;
         els.portraitImg.src = portraitSrc;
-        requestAnimationFrame(() => {
+        els.portraitImg.classList.toggle("flipped", shouldFlip);
+        if (nextKey !== activePortraitKey || els.portraitLayer.classList.contains("hidden")) {
+          activePortraitKey = nextKey;
+          els.portraitLayer.className = `pos-${pos} sprite-enter`;
           requestAnimationFrame(() => {
-            els.portraitLayer.classList.remove("sprite-enter");
+            requestAnimationFrame(() => {
+              els.portraitLayer.classList.remove("sprite-enter");
+            });
           });
-        });
+        } else {
+          els.portraitLayer.className = `pos-${pos}`;
+        }
       } else {
+        activePortraitKey = null;
         els.portraitLayer.className = "hidden";
       }
     }
 
     els.stage.classList.remove("exploring");
     els.dialogueBox.classList.remove("console-only");
+    if (wasExploring) {
+      els.dialogueBox.classList.remove("box-enter");
+      void els.dialogueBox.offsetWidth;
+      els.dialogueBox.classList.add("box-enter");
+    }
     const distNow = window.KORBIA_WORLD.districts[state.district];
     els.speakerTag.textContent = scene.speaker || (distNow ? distNow.name : "Korbia");
 
     const txt = typeof scene.text === "function" ? scene.text() : scene.text;
     els.choicesList.innerHTML = "";
+    els.choicesList.classList.remove("revealed");
     els.choicesList.style.opacity = "0";
     els.btnContinue.classList.add("hidden");
 
+    const rawChoices = typeof scene.choices === "function" ? scene.choices() : (scene.choices || []);
+    const visibleChoices = rawChoices.filter((ch) => isChoiceVisible(ch.requires));
+
     const revealControls = () => {
-      if (scene.choices && scene.choices.length > 0) {
+      if (visibleChoices.length > 0) {
         els.choicesList.style.opacity = "1";
+        requestAnimationFrame(() => els.choicesList.classList.add("revealed"));
       } else {
         els.btnContinue.classList.remove("hidden");
       }
@@ -519,11 +775,12 @@
 
     els.dialogueText.onclick = () => stopTyping(revealControls);
 
-    if (scene.choices && scene.choices.length > 0) {
-      scene.choices.forEach((ch) => {
+    if (visibleChoices.length > 0) {
+      visibleChoices.forEach((ch, idx) => {
         const check = meetsRequires(ch.requires);
         const btn = document.createElement("button");
         btn.className = "choice-btn";
+        btn.style.transitionDelay = `${idx * 45}ms`;
         btn.disabled = !check.ok;
 
         const labelSpan = document.createElement("span");
@@ -549,7 +806,8 @@
     } else {
       els.btnContinue.onclick = () => {
         const nextId = typeof scene.next === "function" ? scene.next() : scene.next;
-        startScene(nextId);
+        if (scene.sleepTransition) runSleepTransition(nextId);
+        else startScene(nextId);
       };
     }
 
@@ -583,13 +841,23 @@
 
   const ITEM_META = {
     pasta_doce: { sketch: "pasta", note: "doce. emergência." },
+    pasta_nutritiva: { sketch: "pasta", note: "só dura um dia, mas vou comer antes disso..." },
     tigela_cog: { sketch: "tigela", note: "pro Cog. não deixar esfriar!" },
     peca_fina: { sketch: "engrenagem", note: "da rede dos coletores" },
+    valvula_bronze: { sketch: "valvula", name: "Válvula de Bronze", note: "rosca fina. serve em cilindro e caldeira." },
+    lente_reserva: { sketch: "lente", name: "Lente Reserva", note: "vidro limpo pra bancada do Torno." },
+    cogumelo_dourado: { sketch: "cogumelo", name: "Cogumelo Dourado", note: "cheiro bom! o Kessel disse que inventa prato especial com isso." },
     cristal_gasto: { sketch: "cristal_opaco", kind: "estranho", note: "quase opaco. comparar com os outros." },
     cristal_bom: { sketch: "cristal_bom", kind: "estranho", note: "madrepérola inteira ainda" },
     frag_implante: { sketch: "frag", kind: "estranho", name: "Fragmento de Implante", note: "sem marca de ferramenta. desgaste puro." },
     pergaminho_trapo: { sketch: "pergaminho", kind: "estranho", note: "três grandes e um feixe, desenhados torto" },
-    lasca_asa: { sketch: "lasca", kind: "estranho", note: "madrepérola. brilha até na sombra." }
+    lasca_asa: { sketch: "lasca", kind: "estranho", note: "madrepérola. brilha até na sombra." },
+    diapasao_mudo: { img: "assets/sketches/prop_diapasao_mudo.webp", kind: "estranho", name: "Diapasão Mudo de Madrepérola", note: "bate e não faz som nenhum... mas às vezes vibra perto de cristal." },
+    bussola_ceu: { img: "assets/sketches/prop_bussola_ceu.webp", kind: "estranho", name: "Bússola que Aponta pra Cima", note: "agulha teimosa. sempre pro céu, nunca pro norte." },
+    dirigivel_garrafa: { img: "assets/sketches/prop_dirigivel_garrafa.webp", kind: "estranho", name: "Mini-Dirigível em Garrafa", note: "como enfiaram o balão lá dentro sem furar?!" },
+    chave_corda: { img: "assets/sketches/prop_chave_corda.webp", kind: "estranho", name: "Chave de Corda sem Fechadura", note: "gira sozinha quando bate vento forte." },
+    cogumelo_pote: { img: "assets/sketches/prop_cogumelo_pote.webp", kind: "estranho", name: "Cogumelo Dourado no Pote", note: "brilha baixinho no escuro." },
+    ampulheta_cristal: { img: "assets/sketches/prop_ampulheta_cristal.webp", kind: "estranho", name: "Ampulheta de Pó Cristalino", note: "pó de madrepérola no lugar da areia." }
   };
   const itemMeta = (item) => ITEM_META[item.id] || { sketch: "generico", note: "" };
   const invSpreads = () => {
@@ -687,6 +955,28 @@
         + '<path d="M57 34.5 v-4 h6 v4" stroke-width="2"/>'
         + thin("M33 72 V85 M87 72 V85 M33 82 H87 M33 79 l5 3-5 3 M87 79 l-5 3 5 3")
         + note(51, 79, "Ø54", 11);
+    } else if (kind === "valvula") {
+      body = center("M60 6 V84 M20 50 H100")
+        + wash("M36 40 H84 V60 H36 Z", "rgba(176,125,60,0.28)")
+        + '<path d="M26 42 h10 v16 H26 Z M84 42 h10 v16 H84 Z M36 39 h48 v22 H36 Z"/>'
+        + '<circle cx="60" cy="50" r="8" stroke-width="2"/><path d="M57 42 V24 h6 v18"/>'
+        + '<ellipse cx="60" cy="21" rx="22" ry="6" stroke-width="2.4"/><path d="M38 21 h44 M54 16 l6 5 6-5" stroke-width="1.6"/>'
+        + thin("M26 66 h10 M84 66 h10 M28 70 l6-4 M86 70 l6-4") + note(49, 77, "3/4\"", 11);
+    } else if (kind === "lente") {
+      body = center("M60 6 V84 M20 44 H100")
+        + wash("M60 18 A26 26 0 1 1 59.9 18 Z", "rgba(87,181,201,0.24)")
+        + '<circle cx="60" cy="44" r="26"/><circle cx="60" cy="44" r="21" stroke-width="1.8"/>'
+        + '<path d="M47 32 a18 18 0 0 1 14-8" stroke-width="2.1"/>'
+        + '<path d="M60 70 v12" stroke-width="3"/><circle cx="60" cy="83" r="3" stroke-width="1.8"/>'
+        + note(84, 24, "×5", 13);
+    } else if (kind === "cogumelo") {
+      body = center("M60 8 V82")
+        + wash("M24 44 C26 20 94 20 96 44 C82 52 38 52 24 44 Z", "rgba(228,170,66,0.42)")
+        + '<path d="M52 47 C50 60 51 70 55 77 H65 C69 70 67 60 66 47"/>'
+        + '<path d="M24 44 C26 19 94 19 96 44 C82 51 38 51 24 44 Z"/>'
+        + '<path d="M33 46 c2-3 4-4 6-4 M44 48 c1-3 3-4 4-4 M76 48 c-1-3-3-4-4-4 M87 46 c-2-3-4-4-6-4" stroke-width="1.4" opacity="0.65"/>'
+        + '<circle cx="44" cy="31" r="2.2" stroke-width="1.4"/><circle cx="71" cy="29" r="1.8" stroke-width="1.3"/><circle cx="58" cy="25" r="1.6" stroke-width="1.2"/>'
+        + thin("M102 22 V78 M98 26 l4-4 4 4 M98 74 l4 4 4-4") + note(96, 86, "4 cm", 10);
     } else if (kind === "cristal_opaco" || kind === "cristal_bom") {
       const bom = kind === "cristal_bom";
       body = wash("M60 9 L79 35 L70 79 L48 79 L40 36 Z", bom ? "rgba(87,181,201,0.30)" : "rgba(92,73,56,0.20)")
@@ -826,7 +1116,7 @@
     const tilts = [-1.1, 0.8, -0.6, 1.2];
     return `
       <div class="scribble-item${big ? " big" : ""}" style="--tilt:${tilts[idx % tilts.length]}deg">
-        ${sketchSVG(meta.sketch)}
+        ${meta.img ? `<img class="scribble-img" src="${meta.img}" alt="" />` : sketchSVG(meta.sketch)}
         <div>
           <div class="scribble-name">${meta.name || item.name}<span class="scribble-qty">×${item.qty}</span></div>
           ${meta.note ? `<div class="scribble-note">${meta.note}</div>` : ""}
@@ -840,14 +1130,19 @@
       tab.classList.toggle("active", tab.dataset.tab === bookTab);
     });
     if (bookTab === "mapa") {
-      const card = (sk) => `
-        <button class="sketch-card" data-district="${sk.id}" title="Ir para ${sk.name}">
-          ${sk.id === state.district ? '<span class="sketch-here">tô aqui!</span>' : ""}
+      const card = (sk) => {
+        const locked = sk.id === "estrelas" && state.periodIndex !== 2;
+        const badge = locked
+          ? '<span class="sketch-lock">só à noite</span>'
+          : (sk.id === state.district ? '<span class="sketch-here">tô aqui!</span>' : "");
+        return `
+        <button class="sketch-card${locked ? " sketch-locked" : ""}" data-district="${sk.id}"${locked ? ' disabled title="A Passarela das Estrelas só abre à noite"' : ` title="Ir para ${sk.name}"`}>
+          ${badge}
           <img src="assets/sketches/${sk.id}.svg" alt="${sk.alt}" />
           <span class="sketch-name">${sk.name}</span>
           <span class="sketch-sub">${sk.sub}</span>
-        </button>
-      `;
+        </button>`;
+      };
       const byId = Object.fromEntries(SKETCHES.map((sk) => [sk.id, sk]));
       const page = (ids) => `<div class="sketch-grid">${ids.map((id) => card(byId[id])).join("")}</div>`;
       els.bookContent.innerHTML = `
@@ -861,17 +1156,35 @@
           <div class="book-head" aria-hidden="true"></div>
           ${page(["oeste", "norte", "estrelas", "mapa"])}
         </section>`;
-      els.bookContent.querySelectorAll(".sketch-card").forEach((cardEl) => {
+      els.bookContent.querySelectorAll(".sketch-card:not(:disabled)").forEach((cardEl) => {
         cardEl.addEventListener("click", () => {
           closeBook();
           renderDistrict(cardEl.dataset.district);
         });
       });
     } else if (bookTab === "hipoteses") {
+      const dailyPadHTML = () => {
+        const order = getDailyOrder();
+        const f = state.flags;
+        const tasks = [
+          { label: "Pegar pasta do dia no quarto (Sul)", done: Boolean(f.carregouPastaHoje || hasBag("pasta_nutritiva") || f.comeuHoje) },
+          { label: "Comer hoje (Balão-Lámen recupera +2 energia)", done: Boolean(f.comeuHoje) },
+          { label: `Encomenda do Sr. Torno: ${order.name}`, done: Boolean(f.entregouPecaHoje) },
+          { label: "Um bico pela cidade", done: Boolean(f.helpedRebitToday || f.helpedColetoresToday || f.helpedVarekToday || f.helpedSulToday || f.triagemOrinHoje) }
+        ];
+        return `
+          <div class="daily-pad">
+            <div class="daily-pad-title">Hoje · Dia ${state.day}</div>
+            <ul class="daily-list">
+              ${tasks.map((t) => `<li class="${t.done ? "done" : ""}"><span class="daily-check">${t.done ? "✓" : "☐"}</span> ${t.label}</li>`).join("")}
+            </ul>
+          </div>`;
+      };
       if (state.hypotheses.length === 0) {
         els.bookContent.innerHTML = `
           <section class="book-page">
             <div class="book-head"><h3>Hipóteses</h3></div>
+            ${dailyPadHTML()}
             <p class="book-note">nada ainda. segue a rotina que uma hora algo chama atenção.</p>
           </section>
           <section class="book-page"><div class="book-head" aria-hidden="true"></div></section>`;
@@ -927,6 +1240,7 @@
         els.bookContent.innerHTML = `
           <section class="book-page">
             <div class="book-head"><h3>Hipóteses</h3></div>
+            ${dailyPadHTML()}
             ${state.hypotheses.slice(0, cut).map(hypCard).join("")}
           </section>
           <section class="book-page">
@@ -1056,22 +1370,85 @@
     if (state.currentScene) startScene(state.currentScene);
     else renderDistrict(state.district);
   });
+  function showTitleScreen() {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) saved = JSON.parse(raw);
+    } catch (_) {
+      saved = null;
+    }
+    if (saved && saved.day) {
+      const per = PERIODS[saved.periodIndex] || PERIODS[0];
+      els.titleContinue.title = `Dia ${saved.day} · ${per.label}`;
+      els.titleContinue.classList.remove("hidden");
+    } else {
+      els.titleContinue.title = "";
+      els.titleContinue.classList.add("hidden");
+    }
+    els.titleScreen.classList.remove("hidden", "closing");
+  }
+
+  function hideTitleScreen() {
+    els.titleScreen.classList.add("closing");
+    setTimeout(() => {
+      if (els.titleScreen.classList.contains("closing")) {
+        els.titleScreen.classList.add("hidden");
+      }
+    }, 780);
+  }
+
+  els.titleNew.addEventListener("click", () => {
+    Object.assign(state, defaultState());
+    seenHypotheses = 0;
+    hideTitleScreen();
+    startScene("abertura_1");
+  });
+
+  els.titleContinue.addEventListener("click", () => {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        Object.assign(state, JSON.parse(raw));
+        seenHypotheses = state.hypotheses.length;
+      }
+    } catch (_) {}
+    hideTitleScreen();
+    if (state.currentScene) startScene(state.currentScene);
+    else renderDistrict(state.district);
+  });
+
+  document.getElementById("do-title").addEventListener("click", () => {
+    closeEsc();
+    showTitleScreen();
+  });
+
   document.getElementById("do-reset").addEventListener("click", () => {
     Object.assign(state, defaultState());
     seenHypotheses = 0;
     closeEsc();
-    startScene("intro_1");
+    startScene("abertura_1");
   });
   document.addEventListener("keydown", (e) => {
+    if ((e.key === "Tab" || e.key === "Alt") && els.stage.classList.contains("exploring")) {
+      els.hotspotsLayer.classList.add("reveal-zones");
+    }
     if (bookTab === "inventarios" && !els.bookOverlay.classList.contains("hidden")) {
       if (e.key === "ArrowRight" && invSpread < invSpreads() - 1) { invSpread += 1; renderBook(); return; }
       if (e.key === "ArrowLeft" && invSpread > 0) { invSpread -= 1; renderBook(); return; }
     }
     if (e.key !== "Escape") return;
+    if (!els.titleScreen.classList.contains("hidden")) return;
     if (!els.escOverlay.classList.contains("hidden")) closeEsc();
     else if (!els.bookOverlay.classList.contains("hidden")) closeBook();
     else openEsc();
   });
+  document.addEventListener("keyup", (e) => {
+    if (e.key === "Tab" || e.key === "Alt") {
+      els.hotspotsLayer.classList.remove("reveal-zones");
+    }
+  });
+  window.addEventListener("blur", () => els.hotspotsLayer.classList.remove("reveal-zones"));
 
   // Preload CG frames so cuts (e.g. cabisbaixo -> olho-firme -> cabisbaixo) are instant
   [
@@ -1084,7 +1461,19 @@
     img.src = src;
   });
 
-  window.VN = { state, hasBag, renderDistrict, startScene };
+  window.VN = {
+    state,
+    hasBag,
+    getDailyOrder,
+    renderDistrict,
+    startScene,
+    setPeriod: (i) => {
+      state.periodIndex = Math.max(0, Math.min(2, i));
+      if (!state.currentScene) renderDistrict(state.district);
+      else renderHud();
+    }
+  };
   initParticles();
-  startScene("intro_1");
+  startScene("abertura_1");
+  showTitleScreen();
 })();

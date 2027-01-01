@@ -1,0 +1,82 @@
+{
+  "format": "audio-suite-arrangement-v1",
+  "exportedAt": "2026-12-31T04:48:08.440Z",
+  "current": {
+    "id": "custom_myb2zba4_4nul",
+    "name": "Reshardy-amanhecer",
+    "color": "#e8a849",
+    "savedAt": "2026-12-31T04:48:08.423Z",
+    "bpm": 100,
+    "volume": 75,
+    "globalFormula": "phi",
+    "globalScale": "lydian",
+    "modules": [
+      {
+        "name": "Vento do Deserto",
+        "enabled": true,
+        "solo": false,
+        "instrument": "vento",
+        "timbreFormula": "pi",
+        "pitchPercent": 54,
+        "pitchFormula": "pi",
+        "durationPercent": 100,
+        "durationFormula": "drone",
+        "intensityPercent": 100,
+        "dynamicsFormula": "static"
+      },
+      {
+        "name": "Pad / Drone Quente",
+        "enabled": true,
+        "solo": false,
+        "instrument": "pad",
+        "timbreFormula": "phi",
+        "pitchPercent": 30,
+        "pitchFormula": "phi",
+        "durationPercent": 47,
+        "durationFormula": "drone",
+        "intensityPercent": 16,
+        "dynamicsFormula": "static"
+      }
+    ]
+  },
+  "savedPresets": [
+    {
+      "id": "custom_myb2zba4_4nul",
+      "name": "Reshardy-amanhecer",
+      "color": "#e8a849",
+      "savedAt": "2026-12-31T04:48:08.423Z",
+      "bpm": 100,
+      "volume": 75,
+      "globalFormula": "phi",
+      "globalScale": "lydian",
+      "modules": [
+        {
+          "name": "Vento do Deserto",
+          "enabled": true,
+          "solo": false,
+          "instrument": "vento",
+          "timbreFormula": "pi",
+          "pitchPercent": 54,
+          "pitchFormula": "pi",
+          "durationPercent": 100,
+          "durationFormula": "drone",
+          "intensityPercent": 100,
+          "dynamicsFormula": "static"
+        },
+        {
+          "name": "Pad / Drone Quente",
+          "enabled": true,
+          "solo": false,
+          "instrument": "pad",
+          "timbreFormula": "phi",
+          "pitchPercent": 30,
+          "pitchFormula": "phi",
+          "durationPercent": 47,
+          "durationFormula": "drone",
+          "intensityPercent": 16,
+          "dynamicsFormula": "static"
+        }
+      ]
+    }
+  ]
+}

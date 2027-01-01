@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suíte de Produção de Áudio para Games</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317120e'/%3E%3Cpath d='M32 10C22 24 16 33 16 42a16 16 0 0 0 32 0c0-9-6-18-16-32z' fill='%235cc8b4'/%3E%3Ccircle cx='32' cy='41' r='6' fill='%23e8a849'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="audio-suite.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-eyebrow">Síntese procedural · Web Audio API</span>
+        <h1>Suíte de Produção de Áudio para Games</h1>
+        <span class="brand-sub">Crie, salve e toque seus arranjos daqui.</span>
+      </div>
+      <div class="header-status">
+        <div class="pill-badge chord" id="chordBadge">
+          <span class="status-dot"></span>
+          <span id="chordText">Acorde: I · D (D Lídio)</span>
+        </div>
+        <div class="pill-badge" id="maestroBadge">
+          <span class="status-dot"></span>
+          <span id="maestroText">Gravidade: π (Spigot BigInt)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Transporte + Maestro -->
+    <section class="panel maestro-panel" aria-label="Transporte e Maestro">
+      <div class="maestro-top">
+        <div class="transport-buttons" aria-label="Transporte">
+          <button id="playPauseBtn" class="btn-primary" type="button">
+            <span id="playLabel">Tocar</span>
+          </button>
+          <button id="stopBtn" class="btn-secondary btn-stop" type="button" title="Parar a reprodução">Parar</button>
+          <button id="resetBtn" class="btn-secondary" type="button">Reiniciar Sequências</button>
+        </div>
+
+        <div class="maestro-controls-grid">
+          <div class="control-box">
+            <div class="control-head">
+              <label class="control-label" for="bpmSlider">Andamento</label>
+              <span class="control-value" id="bpmValue">74 BPM</span>
+            </div>
+            <input id="bpmSlider" type="range" min="45" max="130" value="74" />
+          </div>
+
+          <div class="control-box">
+            <div class="control-head">
+              <label class="control-label" for="volumeSlider">Volume</label>
+              <span class="control-value" id="volumeValue">75%</span>
+            </div>
+            <input id="volumeSlider" type="range" min="0" max="100" value="75" />
+          </div>
+
+          <div class="control-box">
+            <div class="control-head">
+              <label class="control-label" for="globalFormulaSelect">Fórmula Geral da Música</label>
+            </div>
+            <select id="globalFormulaSelect">
+              <option value="pi">π · Spigot BigInt (Harmonia Viva)</option>
+              <option value="phi">φ · Razão Áurea (Orvalho)</option>
+              <option value="e">e · Euler (Fluxo Contínuo)</option>
+              <option value="sqrt2">√2 · Raiz de 2 (Simetria)</option>
+              <option value="thue">Thue-Morse (Alternância)</option>
+              <option value="static">Tônica Fixa (Centro em D)</option>
+            </select>
+          </div>
+
+          <div class="control-box">
+            <div class="control-head">
+              <label class="control-label" for="globalScaleSelect">Escala Global</label>
+            </div>
+            <select id="globalScaleSelect">
+              <option value="lydian">D Lídio</option>
+              <option value="dorian">D Dórico</option>
+              <option value="maj_pent">D Pentatônica Maior</option>
+              <option value="min_pent">D Pentatônica Menor</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="maestro-bottom">
+        <!-- Biblioteca de arranjos: exemplos removíveis + arranjos do Rui -->
+        <div class="presets-wrap library-wrap">
+          <div class="library-head">
+            <span class="section-title">Biblioteca de Arranjos</span>
+            <button id="btnRestoreExamples" class="btn-restore-examples" type="button" hidden>Restaurar exemplos</button>
+          </div>
+
+          <div class="active-arrangement" id="activeArrangement" aria-live="polite">
+            <span class="active-arrangement-dot" id="activeArrangementDot" aria-hidden="true"></span>
+            <span class="active-arrangement-text">
+              <span class="active-arrangement-label" id="activeArrangementLabel">Nenhum arranjo ativo</span>
+              <span class="active-arrangement-name" id="activeArrangementName">Crie um novo arranjo para começar com a bancada limpa.</span>
+            </span>
+            <span class="autosave-status" id="autosaveStatus"></span>
+            <button id="btnEditActiveArrangement" class="btn-secondary btn-compact" type="button" hidden>Editar nome e cor</button>
+          </div>
+
+          <div class="preset-save-bar">
+            <button id="btnNewArrangement" class="btn-primary btn-compact btn-new-arrangement" type="button">Novo arranjo</button>
+            <button id="btnConnectFolder" class="btn-secondary btn-compact" type="button" title="Escolher uma pasta do seu computador para salvar cada arranjo como JSON">Conectar pasta</button>
+            <button id="btnDisconnectFolder" class="btn-secondary btn-compact" type="button" hidden>Desconectar pasta</button>
+            <button id="btnExportPresets" class="btn-secondary btn-compact" type="button" title="Baixar backup JSON da coleção">Backup JSON</button>
+            <button id="btnImportPresets" class="btn-secondary btn-compact" type="button" title="Importar backup JSON">Importar JSON</button>
+            <input id="importPresetsInput" type="file" accept=".json" hidden />
+            <span id="folderStatus" class="folder-status" role="status" aria-live="polite">Salvando só no navegador</span>
+            <span id="presetStatusMsg" class="preset-status-msg" role="status" aria-live="polite"></span>
+          </div>
+
+          <div class="arrangement-list" id="arrangementList" aria-label="Arranjos salvos e de exemplo"></div>
+          <span class="library-hint">Tocar reproduz direto da lista. Clicar no nome carrega pra editar, e arranjo seu salva sozinho enquanto você mexe. Com uma pasta conectada, cada arranjo seu vira um JSON dentro dela. Baixar salva o JSON só daquele arranjo. Excluir pede confirmação, com opção de baixar antes.</span>
+        </div>
+
+        <div class="scope-wrap">
+          <div class="scope-head">
+            <span class="section-title">Osciloscópio Master (Canvas 2D)</span>
+            <span class="count-chip" id="maestroStepBadge">Compasso 1 · Grau I</span>
+          </div>
+          <canvas id="waveformCanvas" width="460" height="112"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Módulos -->
+    <section class="modules-header">
+      <div class="modules-title-group">
+        <h2>Módulos Sonoros</h2>
+        <span class="count-chip" id="moduleCountBadge">3 módulos ativos</span>
+      </div>
+      <button id="addModuleBtn" class="btn-add-module" type="button">+ Adicionar Módulo</button>
+    </section>
+
+    <aside class="reading-guide" aria-label="Guia de Leitura Musical dos Sliders">
+      <div class="reading-guide-head">
+        <span class="section-title">Guia de Leitura Musical (Sliders 5%–100%)</span>
+      </div>
+      <div class="reading-guide-grid">
+        <div class="guide-item">
+          <strong>Altura:</strong> 5% Sub-grave (Contrabaixo) → 55% Médio (Contralto) → 100% Super-agudo (Piccolo)
+        </div>
+        <div class="guide-item">
+          <strong>Duração:</strong> 5% Semicolcheia (Staccatissimo) → 45% Semínima (Portato) → 100% Pedal (Sustentado)
+        </div>
+        <div class="guide-item">
+          <strong>Intensidade:</strong> 5% ppp (Pianississimo) · pp · p · mp · mf · f · ff · 100% fff (Fortississimo)
+        </div>
+      </div>
+    </aside>
+
+    <section class="modules-grid" id="modulesGrid" aria-label="Módulos Sonoros Simultâneos"></section>
+  </div>
+
+  <!-- Novo arranjo / editar nome e cor -->
+  <dialog id="arrangementDialog" class="arrangement-dialog" aria-labelledby="arrangementDialogTitle">
+    <h2 id="arrangementDialogTitle">Novo arranjo</h2>
+    <p id="arrangementDialogText">Escolha um nome e uma cor. A bancada começa limpa e o arranjo já entra salvo na biblioteca.</p>
+    <div class="arrangement-form">
+      <label class="arrangement-field">
+        <span>Nome do arranjo</span>
+        <input id="arrangementNameInput" type="text" maxlength="60" autocomplete="off" />
+      </label>
+      <fieldset class="arrangement-field color-field">
+        <legend>Cor do arranjo</legend>
+        <div class="color-options" id="arrangementColorOptions"></div>
+        <label class="custom-color-row">
+          <span>Outra cor</span>
+          <input id="arrangementCustomColor" type="color" value="#5cc8b4" aria-label="Escolher outra cor" />
+          <span class="custom-color-value" id="arrangementCustomColorValue">#5cc8b4</span>
+        </label>
+      </fieldset>
+      <p class="arrangement-form-error" id="arrangementFormError" role="alert" hidden></p>
+    </div>
+    <div class="arrangement-dialog-actions">
+      <button id="btnConfirmArrangement" class="btn-primary btn-dialog" type="button">Criar arranjo</button>
+      <button id="btnCancelArrangement" class="btn-secondary btn-dialog" type="button">Cancelar</button>
+    </div>
+  </dialog>
+
+  <!-- Confirmação de exclusão, com download antes -->
+  <dialog id="deleteConfirmDialog" class="delete-dialog" aria-labelledby="deleteDialogTitle">
+    <h2 id="deleteDialogTitle">Excluir arranjo?</h2>
+    <p id="deleteDialogText">Excluir este arranjo da biblioteca?</p>
+    <p class="delete-dialog-note">Se quiser, baixe o JSON dele antes — dá pra importar de volta depois.</p>
+    <div class="delete-dialog-actions">
+      <button id="btnDownloadAndDelete" class="btn-primary btn-dialog" type="button">Baixar JSON e excluir</button>
+      <button id="btnDeleteOnly" class="btn-secondary btn-dialog btn-delete-only" type="button">Excluir sem baixar</button>
+      <button id="btnCancelDelete" class="btn-secondary btn-dialog" type="button">Cancelar</button>
+    </div>
+  </dialog>
+
+  <script src="audio-suite.js"></script>
+</body>
+</html>
