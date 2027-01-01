@@ -64,8 +64,8 @@ window.KORBIA_WORLD = {
         { x: 73.36, y: 45.93, r: 3.2 }
       ],
       hotspots: [
-        { label: "Sr. Torno · Oficina", x: 81, y: 70, kind: "npc", poly: "68,47 95,45 96,86 70,86", action: { type: "scene", sceneId: "leste_torno" } },
-        { label: "Rebit · Caldeiraria", x: 60, y: 71, kind: "npc", poly: "50,50 69,48 69,85 51,83", action: { type: "scene", sceneId: "leste_rebit" } },
+        { label: "Sr. Torno · Oficina", x: 81, y: 70, kind: "npc", poly: "68,47 95,45 96,86 70,86", action: { type: "interior", interior: "torno" } },
+        { label: "Rebit · Caldeiraria", x: 60, y: 71, kind: "npc", poly: "50,50 69,48 69,85 51,83", action: { type: "interior", interior: "rebit" } },
         { label: "← Voltar ao Mapa", nav: true, action: { type: "goto", district: "mapa" } }
       ]
     },
@@ -89,8 +89,8 @@ window.KORBIA_WORLD = {
         { x: 91.22, y: 43.51, r: 4.1 }, { x: 23.07, y: 52.01, r: 4.0 }
       ],
       hotspots: [
-        { label: "Kessel · Balão-Lámen", x: 50, y: 57, kind: "npc", poly: "37,39 63,39 62,74 38,74", action: { type: "scene", sceneId: "centro_kessel" } },
-        { label: "Mina · Costureira", x: 15, y: 46, kind: "npc", poly: "2,30 28,32 25,60 2,58", action: { type: "scene", sceneId: "centro_mina" } },
+        { label: "Kessel · Balão-Lámen", x: 50, y: 57, kind: "npc", poly: "37,39 63,39 62,74 38,74", action: { type: "interior", interior: "kessel" } },
+        { label: "Mina · Costureira", x: 15, y: 46, kind: "npc", poly: "2,30 28,32 25,60 2,58", action: { type: "interior", interior: "mina" } },
         { label: "Passarela dos Cogs", x: 35, y: 75, kind: "npc", poly: "25,60 44,58 43,92 25,92", action: { type: "scene", sceneId: "centro_cog_ritual" } },
         { label: "← Voltar ao Mapa", nav: true, action: { type: "goto", district: "mapa" } }
       ]
@@ -111,8 +111,8 @@ window.KORBIA_WORLD = {
         { x: 86.09, y: 48.81, r: 2.6 }
       ],
       hotspots: [
-        { label: "Biel & Brida · Doca", x: 64, y: 63, kind: "npc", poly: "45,46 82,45 81,82 47,78", action: { type: "scene", sceneId: "oeste_coletores" } },
-        { label: "Biblioteca do Velho Doido", x: 86, y: 42, kind: "npc", poly: "75,26 98,25 99,58 76,55", action: { type: "scene", sceneId: "oeste_velho_doido" } },
+        { label: "Biel & Brida · Doca", x: 64, y: 63, kind: "npc", poly: "45,46 82,45 81,82 47,78", action: { type: "interior", interior: "coletores" } },
+        { label: "Biblioteca do Velho Doido", x: 86, y: 42, kind: "npc", poly: "75,26 98,25 99,58 76,55", action: { type: "interior", interior: "velho" } },
         { label: "← Voltar ao Mapa", nav: true, action: { type: "goto", district: "mapa" } }
       ]
     },
@@ -134,7 +134,7 @@ window.KORBIA_WORLD = {
         { x: 8.74, y: 80.89, r: 2.8 }
       ],
       hotspots: [
-        { label: "Varek · Posto de Vigia", x: 20, y: 64, kind: "npc", poly: "6,48 33,48 31,84 8,84", action: { type: "scene", sceneId: "norte_varek" } },
+        { label: "Varek · Posto de Vigia", x: 20, y: 64, kind: "npc", poly: "6,48 33,48 31,84 8,84", action: { type: "interior", interior: "varek" } },
         { label: "Casco Lacrado", x: 64, y: 60, kind: "npc", poly: "52,48 76,47 75,74 53,73", action: { type: "scene", sceneId: "norte_automato" } },
         { label: "← Voltar ao Mapa", nav: true, action: { type: "goto", district: "mapa" } }
       ]
@@ -172,8 +172,8 @@ window.KORBIA_WORLD = {
         { x: 56.03, y: 73.81, r: 1.3 }
       ],
       hotspots: [
-        { label: "Festa de Casa Nova", x: 80, y: 44, kind: "npc", poly: "66,30 96,26 96,58 67,56", action: { type: "scene", sceneId: "sul_rito_cilindro" } },
-        { label: "Casa da Resh", x: 10, y: 42, kind: "sleep", poly: "1,12 18,16 17,64 1,64", action: { type: "scene", sceneId: "sul_casa_resh" } },
+        { label: "Festa de Casa Nova", x: 80, y: 44, kind: "npc", poly: "66,30 96,26 96,58 67,56", action: { type: "interior", interior: "vizinha" } },
+        { label: "Casa da Resh", x: 10, y: 42, kind: "sleep", poly: "1,12 18,16 17,64 1,64", action: { type: "interior", interior: "casa_resh" } },
         { label: "← Voltar ao Mapa", nav: true, action: { type: "goto", district: "mapa" } }
       ]
     },
@@ -190,8 +190,8 @@ window.KORBIA_WORLD = {
         { x: 56.58, y: 95.3, r: 3.9 }
       ],
       hotspots: [
-        { label: "Orin · Ferro-Velho", x: 26, y: 77, kind: "npc", poly: "5,55 50,62 46,96 4,94", action: { type: "scene", sceneId: "deposito_orin" } },
-        { label: "Garimpar Mecanismos", x: 63, y: 55, kind: "npc", poly: "52,43 76,43 75,66 53,65", action: { type: "scene", sceneId: "deposito_garimpo" } },
+        { label: "Orin · Ferro-Velho", x: 26, y: 77, kind: "npc", poly: "5,55 50,62 46,96 4,94", action: { type: "interior", interior: "orin" } },
+        { label: "Garimpar Mecanismos", x: 63, y: 55, kind: "npc", poly: "52,43 76,43 75,66 53,65", action: { type: "interior", interior: "garimpo" } },
         { label: "Passarela das Estrelas ▸", x: 82, y: 72, kind: "sleep", onlyNight: true, poly: "67,61 98,70 96,82 65,70", action: { type: "goto", district: "estrelas" } },
         { label: "← Voltar ao Mapa", nav: true, action: { type: "goto", district: "mapa" } }
       ]
@@ -214,6 +214,107 @@ window.KORBIA_WORLD = {
         { label: "Descansar / Dormir sob as Estrelas", x: 61, y: 68, kind: "sleep", poly: "40,42 86,52 84,96 36,92", action: { type: "scene", sceneId: "dormir_estrelas" } },
         { label: "← Voltar ao Depósito", x: 22, y: 60, poly: "10,48 34,54 32,76 10,66", action: { type: "goto", district: "deposito" } },
         { label: "← Voltar ao Mapa", nav: true, action: { type: "goto", district: "mapa" } }
+      ]
+    }
+  },
+  interiors: {
+    torno: {
+      name: "Oficina do Sr. Torno",
+      bg: "../referencias/39_lugar_oficina_torno.jpg",
+      district: "leste",
+      hotspots: [
+        { label: "Sr. Torno · Oficina", x: 50, y: 55, kind: "npc", poly: "18,15 82,15 82,88 18,88", action: { type: "scene", sceneId: "leste_torno" } },
+        { label: "← Sair · Leste", nav: true, action: { type: "goto", district: "leste" } }
+      ]
+    },
+    rebit: {
+      name: "Caldeiraria do Rebit",
+      bg: "../referencias/32_lugar_caldeiraria_rebit.jpg",
+      district: "leste",
+      hotspots: [
+        { label: "Rebit · Caldeiraria", x: 50, y: 55, kind: "npc", poly: "18,15 82,15 82,88 18,88", action: { type: "scene", sceneId: "leste_rebit" } },
+        { label: "← Sair · Leste", nav: true, action: { type: "goto", district: "leste" } }
+      ]
+    },
+    kessel: {
+      name: "Balão-Lámen do Kessel",
+      bg: "../referencias/30_lugar_balao_lamen.jpg",
+      district: "centro",
+      hotspots: [
+        { label: "Kessel · Balão-Lámen", x: 62, y: 55, kind: "npc", poly: "28,12 96,12 96,88 28,88", action: { type: "scene", sceneId: "centro_kessel" } },
+        { label: "← Sair · Centro", nav: true, action: { type: "goto", district: "centro" } }
+      ]
+    },
+    mina: {
+      name: "Ateliê da Mina",
+      bg: "../referencias/40_lugar_atelie_mina.jpg",
+      district: "centro",
+      hotspots: [
+        { label: "Mina · Ateliê", x: 50, y: 55, kind: "npc", poly: "18,15 82,15 82,88 18,88", action: { type: "scene", sceneId: "centro_mina" } },
+        { label: "← Sair · Centro", nav: true, action: { type: "goto", district: "centro" } }
+      ]
+    },
+    coletores: {
+      name: "Doca de Biel & Brida",
+      bg: "../referencias/33_lugar_doca_coletores.jpg",
+      district: "oeste",
+      hotspots: [
+        { label: "Biel & Brida · Doca", x: 50, y: 55, kind: "npc", poly: "18,15 82,15 82,88 18,88", action: { type: "scene", sceneId: "oeste_coletores" } },
+        { label: "← Sair · Oeste", nav: true, action: { type: "goto", district: "oeste" } }
+      ]
+    },
+    velho: {
+      name: "Biblioteca do Velho Guardião",
+      bg: "../referencias/31_lugar_biblioteca_velho_doido.jpg",
+      district: "oeste",
+      hotspots: [
+        { label: "Velho Guardião · Biblioteca", x: 55, y: 50, kind: "npc", poly: "18,12 88,12 88,88 18,88", action: { type: "scene", sceneId: "oeste_velho_doido" } },
+        { label: "← Sair · Oeste", nav: true, action: { type: "goto", district: "oeste" } }
+      ]
+    },
+    varek: {
+      name: "Posto do Varek",
+      bg: "../referencias/42_lugar_posto_varek.jpg",
+      district: "norte",
+      hotspots: [
+        { label: "Varek · Posto de Vigia", x: 50, y: 55, kind: "npc", poly: "18,15 82,15 82,88 18,88", action: { type: "scene", sceneId: "norte_varek" } },
+        { label: "← Sair · Norte", nav: true, action: { type: "goto", district: "norte" } }
+      ]
+    },
+    vizinha: {
+      name: "Casa da Vizinha do Sul",
+      bg: "../referencias/43_lugar_casa_vizinha_sul.jpg",
+      district: "sul",
+      hotspots: [
+        { label: "Festa de Casa Nova", x: 55, y: 55, kind: "npc", poly: "18,15 88,15 88,88 18,88", action: { type: "scene", sceneId: "sul_rito_cilindro" } },
+        { label: "← Sair · Sul", nav: true, action: { type: "goto", district: "sul" } }
+      ]
+    },
+    casa_resh: {
+      name: "Casa da Resh",
+      bg: "../referencias/38_lugar_quarto_resh.jpg",
+      district: "sul",
+      hotspots: [
+        { label: "Quarto da Resh", x: 50, y: 55, kind: "npc", poly: "15,12 85,12 85,88 15,88", action: { type: "scene", sceneId: "sul_casa_resh" } },
+        { label: "← Sair · Sul", nav: true, action: { type: "goto", district: "sul" } }
+      ]
+    },
+    orin: {
+      name: "Ferro-Velho do Orin",
+      bg: "../referencias/41_lugar_ferrovelho_orin.jpg",
+      district: "deposito",
+      hotspots: [
+        { label: "Orin · Ferro-Velho", x: 45, y: 58, kind: "npc", poly: "12,15 80,15 80,90 12,90", action: { type: "scene", sceneId: "deposito_orin" } },
+        { label: "← Sair · Depósito", nav: true, action: { type: "goto", district: "deposito" } }
+      ]
+    },
+    garimpo: {
+      name: "Pilha de Mecanismos",
+      bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
+      district: "deposito",
+      hotspots: [
+        { label: "Garimpar na Pilha", x: 50, y: 55, kind: "npc", poly: "15,12 85,12 85,88 15,88", action: { type: "scene", sceneId: "deposito_garimpo" } },
+        { label: "← Sair · Depósito", nav: true, action: { type: "goto", district: "deposito" } }
       ]
     }
   },

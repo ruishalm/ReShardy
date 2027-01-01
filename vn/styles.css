@@ -615,7 +615,8 @@ body {
 }
 #choices-list.revealed .choice-btn { opacity: 1; transform: translateY(0); }
 .choice-btn:hover:not(:disabled) { background: #f1dfb9; border-color: var(--ink); transform: translateX(3px); transition-delay: 0s !important; }
-.choice-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.choice-btn:disabled { opacity: 0.45; cursor: default; }
+#choices-list.revealed .choice-btn:disabled { opacity: 0.45; }
 #btn-continue:not(.hidden) { animation: softFadeIn 0.26s ease-out; }
 @keyframes softFadeIn {
   from { opacity: 0; transform: translateY(4px); }
@@ -852,7 +853,7 @@ body {
 .sketch-card:nth-child(odd) { transform: rotate(-0.7deg); }
 .sketch-card:nth-child(even) { transform: rotate(0.6deg); }
 .sketch-card:hover { transform: rotate(0deg) scale(1.04); }
-.sketch-card.sketch-locked { opacity: 0.52; cursor: not-allowed; filter: grayscale(0.35); }
+.sketch-card.sketch-locked { opacity: 0.52; cursor: default; filter: grayscale(0.35); }
 .sketch-card.sketch-locked:hover { transform: rotate(-0.7deg); }
 .sketch-lock {
   position: absolute; top: 4px; right: 2px;
