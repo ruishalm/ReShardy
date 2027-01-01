@@ -10,6 +10,7 @@
     tools: 100,
     alert: 0,
     tension: 0,
+    gaugesRevealed: { alert: false, tension: false },
     trustColetores: 0,
     bag: [],
     interior: null,
@@ -49,6 +50,9 @@
     hudAlertNeedle: document.getElementById("hud-alert-needle"),
     hudTensionNum: document.getElementById("hud-tension-num"),
     hudTensionNeedle: document.getElementById("hud-tension-needle"),
+    hudAlertGauge: document.getElementById("hud-alert-gauge"),
+    hudTensionGauge: document.getElementById("hud-tension-gauge"),
+    riskGauges: document.querySelector(".risk-gauges"),
     nixieRack: document.getElementById("nixie-rack"),
     gearSet: document.getElementById("gear-set"),
     hypCount: document.getElementById("hyp-count"),
@@ -158,6 +162,14 @@
     recomputeHypStage(h);
   }
 
+  // Alerta/Tensão gauges stay hidden until the value first rises above 0;
+  // once revealed, a gauge never hides again (reveal persists in the save).
+  function revealGauges() {
+    if (!state.gaugesRevealed) state.gaugesRevealed = { alert: false, tension: false };
+    if (state.alert > 0) state.gaugesRevealed.alert = true;
+    if (state.tension > 0) state.gaugesRevealed.tension = true;
+  }
+
   function applyEffects(eff) {
     if (!eff) return;
     if (typeof eff.battery === "number") {
@@ -178,6 +190,7 @@
     if (typeof eff.tension === "number") {
       state.tension = Math.max(0, Math.min(3, state.tension + eff.tension));
     }
+    revealGauges();
     if (typeof eff.trustColetores === "number") {
       state.trustColetores += eff.trustColetores;
     }
@@ -329,6 +342,10 @@
     els.hudAlertNeedle.style.transform = `rotate(${needleAngle(state.alert)}deg)`;
     els.hudTensionNum.textContent = String(state.tension);
     els.hudTensionNeedle.style.transform = `rotate(${needleAngle(state.tension)}deg)`;
+    revealGauges();
+    els.hudAlertGauge.classList.toggle("hidden", !state.gaugesRevealed.alert);
+    els.hudTensionGauge.classList.toggle("hidden", !state.gaugesRevealed.tension);
+    els.riskGauges.classList.toggle("hidden", !state.gaugesRevealed.alert && !state.gaugesRevealed.tension);
 
     els.favorsCount.textContent = String(state.favors);
     els.btnPouch.setAttribute("aria-label", `Favores: ${state.favors}. Abrir os inventários`);
@@ -1205,8 +1222,8 @@
         const order = getDailyOrder();
         const f = state.flags;
         const tasks = [
-          { label: "Pegar pasta do dia no quarto (Sul)", done: Boolean(f.carregouPastaHoje || hasBag("pasta_nutritiva") || f.comeuHoje) },
-          { label: "Comer hoje (Balão-Lámen recupera +2 energia)", done: Boolean(f.comeuHoje) },
+          { label: "Pegar pasta do dia no quarto do Sul", done: Boolean(f.carregouPastaHoje || hasBag("pasta_nutritiva") || f.comeuHoje) },
+          { label: "Comer hoje no Balão-Lámen · +2 de Carga Social", done: Boolean(f.comeuHoje) },
           { label: `Encomenda do Sr. Torno: ${order.name}`, done: Boolean(f.entregouPecaHoje) },
           { label: "Um bico pela cidade", done: Boolean(f.helpedRebitToday || f.helpedColetoresToday || f.helpedVarekToday || f.helpedSulToday || f.triagemOrinHoje) }
         ];

@@ -369,9 +369,11 @@ body {
 }
 .risk-gauges { justify-self: start; }
 
-/* Alerta & Tensão: pointer gauges, always visible. Painted dial with the
-   green/yellow/red slices filling the pie and only the bottom quarter empty;
-   the needle is code, so position reads even without color. */
+/* Alerta & Tensão: pointer gauges, revealed on demand. Each gauge only
+   shows up after its value first rises above 0, and stays visible from
+   then on (reveal persisted in the save as gaugesRevealed). Painted dial
+   with the green/yellow/red slices filling the pie and only the bottom
+   quarter empty; the needle is code, so position reads even without color. */
 .risk-gauges { display: flex; gap: 10px; flex: none; }
 .gauge { position: relative; width: 68px; flex: none; }
 .gauge-dial { position: relative; width: 68px; height: 68px; filter: drop-shadow(0 4px 8px var(--shadow)); }

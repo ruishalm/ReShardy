@@ -226,8 +226,19 @@ window.KORBIA_SCENES = {
     speaker: "Rebit",
     portrait: "rebit",
     pos: "right",
-    text: "E aí, faz-tudo! A forja tá tinindo hoje. Trouxe serviço, quer trocar peça ou precisa afiar e calibrar essas tuas ferramentas?",
-    choices: [
+    text: () => {
+      if (!window.VN.state.flags.metRebit) {
+        return "Opa, visita! Só um segundo, que essa válvula não pode esfriar no meio do calafeto.";
+      }
+      return "E aí, faz-tudo! A forja tá tinindo hoje. Trouxe serviço, quer trocar peça ou precisa afiar e calibrar essas tuas ferramentas?";
+    },
+    // Primeira visita: sem menu. A apresentação do Rebit é obrigatória
+    // (next abaixo); o menu só existe depois que a Resh o conhece
+    // (flag metRebit, setada na intro).
+    next: "leste_rebit_intro_1",
+    choices: () => {
+      if (!window.VN.state.flags.metRebit) return [];
+      return [
       {
         label: "Ajudar o Rebit a calafetar uma válvula de bronze",
         cost: "-1 Carga Social · -15% Ferramentas · +2 Favores",
@@ -243,7 +254,39 @@ window.KORBIA_SCENES = {
         next: "leste_rebit_consertou"
       },
       { label: "Encerrar papo", next: null }
-    ]
+      ];
+    }
+  },
+
+  leste_rebit_intro_1: {
+    district: "leste",
+    bg: "../referencias/32_lugar_caldeiraria_rebit.jpg",
+    speaker: "Rebit",
+    portrait: "rebit",
+    pos: "right",
+    text: "Pronto, válvula no jeito! Sou o Rebit, dono dessa caldeiraria aqui do Leste. Latão, válvula e rosca: o que Korbia tem de metal quente passa pela minha bancada.",
+    next: "leste_rebit_intro_2"
+  },
+
+  leste_rebit_intro_2: {
+    district: "leste",
+    bg: "../referencias/32_lugar_caldeiraria_rebit.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Reshardy, faz-tudo da oficina do Sr. Torno, aqui do lado. Ele vive falando que ferramenta cega só volta a prestar depois que passa pela tua mão.",
+    next: "leste_rebit_intro_3"
+  },
+
+  leste_rebit_intro_3: {
+    district: "leste",
+    bg: "../referencias/32_lugar_caldeiraria_rebit.jpg",
+    speaker: "Rebit",
+    portrait: "rebit",
+    pos: "right",
+    effects: { setFlag: "metRebit" },
+    text: "E volta mesmo! Ferramenta tua gastou, traz pra cá que eu afio e calibro. E se quiser ganhar uns Favores, sempre tem uma válvula pedindo calafeto nessa forja.",
+    next: "leste_rebit"
   },
 
   leste_rebit_ajudou: {
@@ -570,7 +613,7 @@ window.KORBIA_SCENES = {
     portrait: "kessel",
     pos: "right",
     effects: { setFlag: "metKessel" },
-    text: "Inclusive — oi, Resh! Garoto, essa aqui é quem você chama caso o teu cilindro quebre ou dê problema, tá ouvindo? E aí, Resh, o que eu posso te ajudar hoje — o de sempre pelo de sempre?",
+    text: "Inclusive, oi, Resh! Garoto, essa aqui é quem você chama caso o teu cilindro quebre ou dê problema, tá ouvindo? E aí, Resh, o que eu posso te ajudar hoje? O de sempre pelo de sempre?",
     next: "centro_kessel_intro_2b"
   },
 

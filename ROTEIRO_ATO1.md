@@ -8,7 +8,7 @@
 ## Dia 1 — "Um Dia Normal Acima das Nuvens"
 
 ### Cena 1.1 · Abertura & Oficina no Leste (Manhã · Bateria `5/5`)
-* **Cenário:** [`18_distrito_leste_oficinas.jpg`](./referencias/18_distrito_leste_oficinas.jpg) / [`frame_oficina_aquarela.jpg`](./renders/frame_oficina_aquarela.jpg) (filtro dourado da manhã).
+* **Cenário:** [`18_distrito_leste_oficinas.jpg`](./referencias/18_distrito_leste_oficinas.jpg) / [`frame_oficina_aquarela.jpg`](./referencias/frame_oficina_aquarela.jpg) (filtro dourado da manhã).
 * **Apresentação rápida de mundo:** Narração curta da Resh olhando pela vigia redonda enquanto ajusta a engrenagem da manga. Korbia acorda — balões rangendo, vapor das caldeiras, tirolesas cruzando o vazio acima das nuvens eternas.
 * **Diálogo com Sr. Torno (`12`):**
   * **Sr. Torno** pede pra Resh checar um **cilindro de pasta** trazido por um morador (cristal opaco sem brilho madrepérola — já no fim da carga) e entregar uma válvula consertada pro **Rebit** na caldeiraria ao lado.
