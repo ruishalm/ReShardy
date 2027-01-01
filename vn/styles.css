@@ -681,8 +681,9 @@ body {
    qualquer cena, não só pros encontros). Em cena, a engine fixa Carga
    Social, saquinho e livrinho nas bordas da tela (classe hud-pinned,
    elementos reparentados pro #stage), nas mesmas posições da
-   exploração — nada de instrumento pendurado fora da caixa. A regra
-   do mapa (map-mode, acima) segue valendo: lá eles somem. */
+   exploração — nada de instrumento pendurado fora da caixa. Exceção:
+   durante a NARRAÇÃO os três somem (regra narration-mode, abaixo).
+   A regra do mapa (map-mode, acima) segue valendo: lá eles somem. */
 .nixie-rack.hud-pinned {
   position: fixed; top: 12px; right: 102px;
   z-index: 25; pointer-events: auto;
@@ -712,6 +713,13 @@ body {
    alinhadas à esquerda; as escolhas não mudam. */
 #dialogue-box.speaker-narrador #speaker-tag { display: none; }
 #dialogue-box.speaker-narrador #dialogue-text { text-align: center; }
+/* Narração limpa (correção do Rui, 01/jan): durante a narração os três
+   componentes da HUD somem — só o texto centralizado, sem Carga Social,
+   sem saquinho, sem livrinho. Em diálogo com personagem (sem a classe
+   narration-mode no stage) eles permanecem nas bordas, hud-pinned. */
+#stage.narration-mode .nixie-rack.hud-pinned,
+#stage.narration-mode #btn-pouch.hud-pinned,
+#stage.narration-mode #btn-book.hud-pinned { display: none; }
 #choices-list { display: flex; flex-direction: column; gap: 7px; transition: opacity 0.28s ease; }
 .choice-btn {
   text-align: left; background: rgba(226,210,181,0.85); color: var(--ink);

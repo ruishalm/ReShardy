@@ -981,6 +981,7 @@
     els.stage.classList.add("exploring");
     els.dialogueBox.classList.add("console-only");
     els.dialogueBox.classList.remove("speaker-narrador");
+    els.stage.classList.remove("narration-mode");
     restoreHudToBox();
     // No mapa cartográfico some a UX da Resh (placa de local, Carga Social,
     // gauges, saquinho e livrinho): o mapa é o ambiente, não o console dela.
@@ -1118,6 +1119,11 @@
     // as duas coisas no CSS. "Korbia" é a mesma voz narrativa da abertura.
     const isNarration = scene.speaker === "Narrador" || scene.speaker === "Korbia";
     els.dialogueBox.classList.toggle("speaker-narrador", isNarration);
+    // Narração limpa (correção do Rui): durante a narração a HUD da Resh
+    // some — Carga Social, saquinho e livrinho ocultos; em diálogo com
+    // personagem eles voltam. Os três vivem reparentados no #stage, então
+    // o sinal vai numa classe do stage e o CSS resolve a ocultação.
+    els.stage.classList.toggle("narration-mode", isNarration);
 
     const txt = typeof scene.text === "function" ? scene.text() : scene.text;
     els.choicesList.innerHTML = "";
