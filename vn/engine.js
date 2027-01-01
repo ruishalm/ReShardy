@@ -805,6 +805,35 @@
     lastLocationKey = `interior:${interiorId}`;
   }
 
+  // HUD da Resh em cena de diálogo (decisão do Rui): Carga Social,
+  // saquinho e livrinho NÃO recolhem junto da caixa — em cena eles ficam
+  // fixos nas bordas da tela, nas mesmas posições da exploração. Como a
+  // caixa tem transform (e transform em ancestral vira a referência do
+  // position:fixed dos filhos), em cena os três elementos são
+  // reparentados pro #stage com a classe hud-pinned; na exploração
+  // voltam pros lugares de origem dentro da caixa.
+  const hudHome = { nixie: null, pouch: null, book: null };
+  function pinHudToStage() {
+    if (!hudHome.nixie) {
+      hudHome.nixie = els.nixieRack.parentElement;
+      hudHome.pouch = els.btnPouch.parentElement;
+      hudHome.book = els.btnBook.parentElement;
+    }
+    for (const el of [els.nixieRack, els.btnPouch, els.btnBook]) {
+      el.classList.add("hud-pinned");
+      if (el.parentElement !== els.stage) els.stage.appendChild(el);
+    }
+  }
+  function restoreHudToBox() {
+    if (!hudHome.nixie) return;
+    els.nixieRack.classList.remove("hud-pinned");
+    els.btnPouch.classList.remove("hud-pinned");
+    els.btnBook.classList.remove("hud-pinned");
+    if (els.nixieRack.parentElement !== hudHome.nixie) hudHome.nixie.appendChild(els.nixieRack);
+    if (els.btnPouch.parentElement !== hudHome.pouch) hudHome.pouch.appendChild(els.btnPouch);
+    if (els.btnBook.parentElement !== hudHome.book) hudHome.book.appendChild(els.btnBook);
+  }
+
   function renderExploration(dist, districtId, isInteriorPlace) {
     stopTyping();
     if (!isInteriorPlace) state.district = districtId;
@@ -951,6 +980,8 @@
     els.dialogueBox.classList.remove("box-enter");
     els.stage.classList.add("exploring");
     els.dialogueBox.classList.add("console-only");
+    els.dialogueBox.classList.remove("speaker-narrador");
+    restoreHudToBox();
     // No mapa cartográfico some a UX da Resh (placa de local, Carga Social,
     // gauges, saquinho e livrinho): o mapa é o ambiente, não o console dela.
     // Cenas (inclusive a narração de abertura sobre a arte de Korbia) nunca
@@ -1074,6 +1105,7 @@
     els.stage.classList.remove("exploring");
     els.dialogueBox.classList.remove("console-only");
     els.dialogueBox.classList.remove("map-mode");
+    pinHudToStage();
     if (wasExploring) {
       els.dialogueBox.classList.remove("box-enter");
       void els.dialogueBox.offsetWidth;
@@ -1081,6 +1113,11 @@
     }
     const distNow = window.KORBIA_WORLD.districts[state.district];
     els.speakerTag.textContent = scene.speaker || (distNow ? distNow.name : "Korbia");
+    // Narração não tem dono (decisão do Rui): sem plaquinha de nome e com
+    // o texto centralizado na caixa — a classe speaker-narrador resolve
+    // as duas coisas no CSS. "Korbia" é a mesma voz narrativa da abertura.
+    const isNarration = scene.speaker === "Narrador" || scene.speaker === "Korbia";
+    els.dialogueBox.classList.toggle("speaker-narrador", isNarration);
 
     const txt = typeof scene.text === "function" ? scene.text() : scene.text;
     els.choicesList.innerHTML = "";
