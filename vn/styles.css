@@ -1186,12 +1186,32 @@ body {
   border-bottom: 1.5px solid rgba(201, 152, 78, 0.62);
   box-shadow: 0 0 44px rgba(0, 0, 0, 0.8);
 }
+.title-slides {
+  position: absolute; inset: 0;
+  overflow: hidden;
+}
 .title-bg {
   position: absolute; left: 0; width: 100%;
   top: -12%; height: 124%;
   object-fit: cover;
   filter: sepia(0.08) saturate(1.06) brightness(0.96);
-  animation: titleFloatY 12s ease-in-out infinite alternate;
+  opacity: 0;
+  animation:
+    titleSlideShow 43.2s linear infinite,
+    titleFloatY 26s ease-in-out infinite alternate;
+}
+.title-bg:nth-child(1) { animation-delay: 0s, 0s; }
+.title-bg:nth-child(2) { animation-delay: 10.8s, 0s; }
+.title-bg:nth-child(3) { animation-delay: 21.6s, 0s; }
+.title-bg:nth-child(4) { animation-delay: 32.4s, 0s; }
+/* Ciclo de 43.2s: cada cena entra em fade de 1.8s, fica ~9s visível
+   e sai em fade de 1.8s, sobreposta à entrada da próxima (crossfade). */
+@keyframes titleSlideShow {
+  0% { opacity: 0; }
+  4.17% { opacity: 1; }
+  25% { opacity: 1; }
+  29.17% { opacity: 0; }
+  100% { opacity: 0; }
 }
 @keyframes titleFloatY {
   from { transform: translate3d(0, -6%, 0) scale(1.02); }
@@ -1306,4 +1326,7 @@ body {
   #volumetric-rays::before, #volumetric-rays::after, #portrait-layer,
   #sleep-curtain, #sleep-curtain-text, .choice-btn, #title-screen { transition: none !important; }
   .nixie-rack.charge-changed .nixie-tubes { animation: none; }
+  /* Sem movimento: só a primeira cena do título, parada. */
+  .title-slides .title-bg { opacity: 0; }
+  .title-slides .title-bg:first-child { opacity: 1; }
 }
