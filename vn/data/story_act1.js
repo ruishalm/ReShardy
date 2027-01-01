@@ -16,6 +16,7 @@ window.KORBIA_SCENES = {
     next: "intro_1"
   },
   intro_1: {
+    solo: true,
     district: "leste",
     speaker: "Reshardy",
     portrait: "resh",
@@ -744,6 +745,7 @@ window.KORBIA_SCENES = {
   },
 
   centro_cog_ritual: {
+    solo: true,
     district: "centro",
     speaker: "Reshardy",
     portrait: "cog",
@@ -811,6 +813,7 @@ window.KORBIA_SCENES = {
   },
 
   cog_entrega_normal_1: {
+    solo: true,
     district: "centro",
     speaker: "Reshardy",
     portrait: "resh",
@@ -840,6 +843,7 @@ window.KORBIA_SCENES = {
   },
 
   cog_entrega_rasgou: {
+    solo: true,
     district: "centro",
     speaker: "Reshardy",
     cg: "assets/cg/resh-rasgo-cotovelo.webp",
@@ -850,6 +854,7 @@ window.KORBIA_SCENES = {
   },
 
   evento_zoio_1: {
+    solo: true,
     district: "centro",
     speaker: "Reshardy",
     cg: "assets/cg/zoio-entrega.webp",
@@ -890,6 +895,7 @@ window.KORBIA_SCENES = {
   },
 
   cog_testou_outros: {
+    solo: true,
     district: "centro",
     speaker: "Reshardy",
     portrait: "resh",
@@ -899,6 +905,7 @@ window.KORBIA_SCENES = {
   },
 
   evento_zoio_5: {
+    solo: true,
     district: "centro",
     speaker: "Reshardy",
     portrait: "resh_tensa",
@@ -979,6 +986,7 @@ window.KORBIA_SCENES = {
   },
 
   evento_zoio_repeat_1: {
+    solo: true,
     district: "centro",
     speaker: "Reshardy",
     cg: "assets/cg/zoio-entrega.webp",
@@ -1018,6 +1026,7 @@ window.KORBIA_SCENES = {
   },
 
   evento_zoio_repeat_5: {
+    solo: true,
     district: "centro",
     speaker: "Reshardy",
     portrait: "resh_tensa",
@@ -1036,6 +1045,7 @@ window.KORBIA_SCENES = {
   },
 
   cog_confirmacao_lentes: {
+    solo: true,
     district: "centro",
     speaker: "Reshardy",
     portrait: "resh_seria",
@@ -1109,6 +1119,7 @@ window.KORBIA_SCENES = {
   },
 
   norte_casco_lacrado_interior: {
+    solo: true,
     district: "norte",
     bg: "../referencias/35_lugar_casco_lacrado.jpg",
     speaker: "Reshardy",
@@ -1119,6 +1130,7 @@ window.KORBIA_SCENES = {
   },
 
   norte_automato_seguiu: {
+    solo: true,
     district: "norte",
     bg: "../referencias/20_distrito_norte_setor_alto.jpg",
     speaker: "Reshardy",
@@ -1369,6 +1381,7 @@ window.KORBIA_SCENES = {
   },
 
   deposito_garimpo: {
+    solo: true,
     district: "deposito",
     bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
     speaker: "Reshardy",
@@ -1447,6 +1460,7 @@ window.KORBIA_SCENES = {
   },
 
   deposito_garimpo_achou: {
+    solo: true,
     district: "deposito",
     bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
     speaker: "Reshardy",
@@ -1457,6 +1471,7 @@ window.KORBIA_SCENES = {
   },
 
   deposito_garimpo_chave: {
+    solo: true,
     district: "deposito",
     bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
     speaker: "Reshardy",
@@ -1470,6 +1485,7 @@ window.KORBIA_SCENES = {
   },
 
   deposito_garimpo_diapasao: {
+    solo: true,
     district: "deposito",
     bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
     speaker: "Reshardy",
@@ -1480,6 +1496,7 @@ window.KORBIA_SCENES = {
   },
 
   deposito_garimpo_peca: {
+    solo: true,
     district: "deposito",
     bg: "../referencias/36_lugar_pilha_mecanismos.jpg",
     speaker: "Reshardy",
@@ -1493,6 +1510,7 @@ window.KORBIA_SCENES = {
   },
 
   sul_casa_resh: {
+    solo: true,
     district: "sul",
     bg: "../referencias/38_lugar_quarto_resh.jpg",
     speaker: "Reshardy",
@@ -1543,6 +1561,7 @@ window.KORBIA_SCENES = {
   },
 
   sul_casa_escotilha: {
+    solo: true,
     district: "sul",
     bg: "../referencias/38_lugar_quarto_resh.jpg",
     speaker: "Reshardy",
@@ -1553,6 +1572,7 @@ window.KORBIA_SCENES = {
   },
 
   sul_casa_cilindros: {
+    solo: true,
     district: "sul",
     bg: "../referencias/38_lugar_quarto_resh.jpg",
     speaker: "Reshardy",
@@ -1563,6 +1583,7 @@ window.KORBIA_SCENES = {
   },
 
   sul_casa_comeu_pasta: {
+    solo: true,
     district: "sul",
     bg: "../referencias/38_lugar_quarto_resh.jpg",
     speaker: "Reshardy",
@@ -1573,6 +1594,7 @@ window.KORBIA_SCENES = {
   },
 
   dormir_casa: {
+    solo: true,
     district: "sul",
     bg: "../referencias/38_lugar_quarto_resh.jpg",
     speaker: "Reshardy",
@@ -1593,6 +1615,7 @@ window.KORBIA_SCENES = {
   },
 
   dormir_estrelas: {
+    solo: true,
     district: "estrelas",
     speaker: "Reshardy",
     portrait: "resh",
@@ -1609,6 +1632,7 @@ window.KORBIA_SCENES = {
   },
 
   fechamento_ato1_1: {
+    solo: true,
     district: "leste",
     bg: "../referencias/39_lugar_oficina_torno.jpg",
     speaker: "Reshardy",

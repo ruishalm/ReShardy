@@ -830,7 +830,13 @@
         const shouldFlip = typeof scene.flip === "boolean"
           ? scene.flip
           : (pos === "right" && facing === "right") || (pos === "left" && facing === "left");
-        const nextKey = `${scene.portrait}|${pos}|${shouldFlip}`;
+        // Monólogo (solo: true nos dados da cena): pensamento pede rosto,
+        // não torso. O enquadramento é CSS sobre o sprite existente, com
+        // zoom/origem por retrato vindos de portraitFace no world.js.
+        const faceFrame = scene.solo
+          ? (window.KORBIA_WORLD.portraitFace && window.KORBIA_WORLD.portraitFace[scene.portrait])
+          : null;
+        const nextKey = `${scene.portrait}|${pos}|${shouldFlip}|${faceFrame ? "face" : "torso"}`;
         els.portraitImg.src = portraitSrc;
         els.portraitImg.classList.toggle("flipped", shouldFlip);
         if (nextKey !== activePortraitKey || els.portraitLayer.classList.contains("hidden")) {
@@ -843,6 +849,12 @@
           });
         } else {
           els.portraitLayer.className = `pos-${pos}`;
+        }
+        els.portraitLayer.classList.toggle("solo-face", Boolean(faceFrame));
+        if (faceFrame) {
+          els.portraitImg.style.setProperty("--face-scale", faceFrame.scale);
+          els.portraitImg.style.setProperty("--face-x", `${faceFrame.x}%`);
+          els.portraitImg.style.setProperty("--face-y", `${faceFrame.y}%`);
         }
       } else {
         activePortraitKey = null;

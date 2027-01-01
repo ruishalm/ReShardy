@@ -316,6 +316,16 @@ body {
   filter: drop-shadow(0 10px 24px rgba(15,10,5,0.6));
 }
 #portrait-img.flipped { --flip: -1; }
+/* Monólogo é pensamento: retrato fechado no rosto (cenas com solo: true).
+   A ampliação gira em torno do rosto dela (origem por sprite, definida em
+   portraitFace no world.js); o resto do corpo amplia junto e some atrás
+   da caixa de diálogo. Sem a respiração do gentleIdle: rosto parado. */
+#portrait-layer.solo-face #portrait-img {
+  animation: none;
+  transform: scaleX(var(--flip, 1)) scale(var(--face-scale, 2.3));
+  transform-origin: var(--face-x, 50%) var(--face-y, 18%);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
 @keyframes gentleIdle {
   0%, 100% { transform: scaleX(var(--flip, 1)) scaleY(1); }
   50% { transform: scaleX(var(--flip, 1)) scaleY(1.008); }
