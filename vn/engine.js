@@ -83,6 +83,7 @@
     hypotheses: [],
     focusedHypId: null,
     flags: {},
+    log: [],
     currentScene: "abertura_1"
   });
 
@@ -131,6 +132,9 @@
     btnBook: document.getElementById("btn-book"),
     bookOverlay: document.getElementById("book-overlay"),
     bookContent: document.getElementById("book-content"),
+    btnLog: document.getElementById("btn-log"),
+    logOverlay: document.getElementById("log-overlay"),
+    logContent: document.getElementById("log-content"),
     escOverlay: document.getElementById("esc-overlay"),
     escMsg: document.getElementById("esc-msg"),
     sleepCurtain: document.getElementById("sleep-curtain"),
@@ -1026,6 +1030,8 @@
     // não com a frase genérica de exploração.
     if (state.flags.opening && interiorId === "casa_resh") {
       els.dialogueText.textContent = "Me ajeitar, pegar o que eu precisar e sair. A oficina do Sr. Torno fica lá no Leste.";
+      // É fala dela na caixa, fora de cena: entra na folha como as outras.
+      logSceneLine("Reshardy", els.dialogueText.textContent);
       // Pré-carrega a arte do mapa: a viagem de câmera da saída abre
       // a camada por cima dela, sem esperar a imagem chegar.
       const preTrip = new Image();
@@ -1141,14 +1147,15 @@
   // position:fixed dos filhos), em cena os três elementos são
   // reparentados pro #stage com a classe hud-pinned; na exploração
   // voltam pros lugares de origem dentro da caixa.
-  const hudHome = { nixie: null, pouch: null, book: null };
+  const hudHome = { nixie: null, pouch: null, book: null, log: null };
   function pinHudToStage() {
     if (!hudHome.nixie) {
       hudHome.nixie = els.nixieRack.parentElement;
       hudHome.pouch = els.btnPouch.parentElement;
       hudHome.book = els.btnBook.parentElement;
+      hudHome.log = els.btnLog.parentElement;
     }
-    for (const el of [els.nixieRack, els.btnPouch, els.btnBook]) {
+    for (const el of [els.nixieRack, els.btnPouch, els.btnBook, els.btnLog]) {
       el.classList.add("hud-pinned");
       if (el.parentElement !== els.stage) els.stage.appendChild(el);
     }
@@ -1158,13 +1165,16 @@
     els.nixieRack.classList.remove("hud-pinned");
     els.btnPouch.classList.remove("hud-pinned");
     els.btnBook.classList.remove("hud-pinned");
+    els.btnLog.classList.remove("hud-pinned");
     if (els.nixieRack.parentElement !== hudHome.nixie) hudHome.nixie.appendChild(els.nixieRack);
     if (els.btnPouch.parentElement !== hudHome.pouch) hudHome.pouch.appendChild(els.btnPouch);
     if (els.btnBook.parentElement !== hudHome.book) hudHome.book.appendChild(els.btnBook);
+    if (els.btnLog.parentElement !== hudHome.log) hudHome.log.appendChild(els.btnLog);
   }
 
   function renderExploration(dist, districtId, isInteriorPlace) {
     stopTyping();
+    logReplayGuard = false;
     if (!isInteriorPlace) state.district = districtId;
     state.currentScene = null;
     setSceneBg(dist.bg);
@@ -1358,6 +1368,49 @@
     renderHud();
   }
 
+  // Backlog (folha solta): registro corrido de tudo que foi dito, na
+  // ordem em que apareceu — falas com o nome de quem falou, narração
+  // sem dono, e a escolha FEITA como linha de decisão ("▸ Decidi: ...");
+  // opção não escolhida nunca aconteceu e não entra. Quando o contexto
+  // muda (dia, período ou lugar), um separador manuscrito abre o trecho
+  // novo. O registro vive no estado e viaja no save (campo "log" de
+  // reshardy_vn_save_v1); save antigo sem o campo começa com a folha
+  // vazia. Só leitura: nada aqui volta à cena (veto do Rui).
+  function logPlace() {
+    if (state.interior) {
+      const it = window.KORBIA_WORLD.interiors && window.KORBIA_WORLD.interiors[state.interior];
+      if (it) return { key: `int:${state.interior}`, name: it.name };
+    }
+    const d = window.KORBIA_WORLD.districts[state.district];
+    return { key: `dist:${state.district}`, name: d ? d.name : "Korbia" };
+  }
+  function pushLog(entry) {
+    if (!Array.isArray(state.log)) state.log = [];
+    const place = logPlace();
+    const ctx = `${state.day}|${state.periodIndex}|${place.key}`;
+    const last = state.log[state.log.length - 1];
+    if (!last || last.ctx !== ctx) {
+      const per = PERIODS[state.periodIndex] || PERIODS[0];
+      state.log.push({ t: "sep", ctx, text: `Dia ${state.day} · ${per.label} — ${place.name}` });
+    }
+    entry.ctx = ctx;
+    state.log.push(entry);
+  }
+  // Carregar um save reexibe a cena atual (startScene de novo): sem a
+  // guarda, a fala dela entraria duplicada na folha. A guarda cobre uma
+  // única exibição — a do replay do load — e cai em qualquer navegação.
+  let logReplayGuard = false;
+  function logSceneLine(speaker, text) {
+    if (logReplayGuard) { logReplayGuard = false; return; }
+    if (!text) return;
+    const isNarration = speaker === "Narrador" || speaker === "Korbia";
+    pushLog({ t: "line", who: isNarration ? null : speaker, text: String(text) });
+  }
+  function logChoice(label) {
+    if (!label) return;
+    pushLog({ t: "choice", text: String(label) });
+  }
+
   function startScene(sceneId) {
     if (!sceneId) {
       // Fim de interação: se a Resh está dentro de um lugar, volta pra tela
@@ -1491,6 +1544,9 @@
     els.stage.classList.toggle("narration-mode", isNarration);
 
     const txt = typeof scene.text === "function" ? scene.text() : scene.text;
+    // A fala entra na folha solta no momento em que é exibida, inteira
+    // de uma vez — o typewriter é só a tinta chegando no palco.
+    logSceneLine(scene.speaker || (distNow ? distNow.name : "Korbia"), txt);
     els.choicesList.innerHTML = "";
     els.choicesList.classList.remove("revealed");
     els.choicesList.style.opacity = "0";
@@ -1528,6 +1584,7 @@
         btn.appendChild(costSpan);
 
         btn.addEventListener("click", () => {
+          logChoice(ch.label);
           if (ch.effects) applyEffects(ch.effects);
           if (ch.gotoDistrict) {
             renderDistrict(ch.gotoDistrict);
@@ -2105,18 +2162,22 @@
   // cartões do mapa), os desenhos em SVG e os símbolos de controle
   // (✓/☐ do bloco do dia, número de página) ficam de fora — sistema
   // não usa máscara. Desligada ou reduced-motion: texto normal direto.
-  let bookSweepTimer = null;
-  let bookSweepDelay = null;
-
-  function cancelBookSweep() {
-    if (bookSweepTimer) { clearInterval(bookSweepTimer); bookSweepTimer = null; }
-    if (bookSweepDelay) { clearTimeout(bookSweepDelay); bookSweepDelay = null; }
+  // A varredura é a mesma pra qualquer folha escrita do mundo: o
+  // livrinho e a folha solta do backlog usam o mecanismo com timers
+  // próprios (um objeto de varredura pra cada superfície).
+  function makeSweep() { return { timer: null, delay: null }; }
+  function cancelSweep(sw) {
+    if (sw.timer) { clearInterval(sw.timer); sw.timer = null; }
+    if (sw.delay) { clearTimeout(sw.delay); sw.delay = null; }
   }
+  const bookSweep = makeSweep();
 
-  function bookMaskTextNodes() {
+  function cancelBookSweep() { cancelSweep(bookSweep); }
+
+  function maskTextNodes(root) {
     const skipped = (node) => {
       let el = node.parentElement;
-      while (el && el !== els.bookContent) {
+      while (el && el !== root) {
         // Os cartões do mapa são <button> por fora, mas o nome e a
         // legenda são a caligrafia dela no croqui — escrita do mundo,
         // entram na máscara como o resto do caderno. Os demais botões
@@ -2128,7 +2189,7 @@
       }
       return false;
     };
-    const walker = document.createTreeWalker(els.bookContent, NodeFilter.SHOW_TEXT, {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
         return skipped(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
@@ -2139,11 +2200,11 @@
     return nodes;
   }
 
-  function prepareBookMask() {
-    cancelBookSweep();
-    if (!runeActive() || els.bookOverlay.classList.contains("hidden")) return;
+  function prepareMask(root, overlay, sw) {
+    cancelSweep(sw);
+    if (!runeActive() || overlay.classList.contains("hidden")) return;
     const blocks = [];
-    bookMaskTextNodes().forEach((node) => {
+    maskTextNodes(root).forEach((node) => {
       const full = node.nodeValue;
       // As letras mascaradas moram num invólucro inline único por nó
       // de texto: sem ele, cada letra vira um item flex solto dentro
@@ -2171,9 +2232,9 @@
     if (!blocks.length) return;
     const maxLen = Math.max.apply(null, blocks.map((b) => b.length));
     let i = 0;
-    bookSweepDelay = setTimeout(() => {
-      bookSweepDelay = null;
-      bookSweepTimer = setInterval(() => {
+    sw.delay = setTimeout(() => {
+      sw.delay = null;
+      sw.timer = setInterval(() => {
         blocks.forEach((spans) => {
           const from = Math.max(0, i - RUNE_WINDOW);
           const to = Math.min(spans.length, i);
@@ -2183,10 +2244,12 @@
           }
         });
         i += 2;
-        if (i - RUNE_WINDOW >= maxLen) cancelBookSweep();
+        if (i - RUNE_WINDOW >= maxLen) cancelSweep(sw);
       }, 16);
     }, 550);
   }
+
+  function prepareBookMask() { prepareMask(els.bookContent, els.bookOverlay, bookSweep); }
 
   function openBook(tab) {
     if (tab) bookTab = tab;
@@ -2217,6 +2280,58 @@
   document.getElementById("book-close").addEventListener("click", closeBook);
   els.bookOverlay.addEventListener("click", (e) => {
     if (e.target === els.bookOverlay) closeBook();
+  });
+
+  // Folha solta do backlog: desliza de debaixo do livrinho com o
+  // registro corrido da conversa. Abre já rolada pro fim (é onde o
+  // jogador sempre quer estar) e traduz na varredura de runas, que
+  // nem as outras escritas do mundo. Fechar desliza de volta.
+  const logSweep = makeSweep();
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+  function renderLog() {
+    const entries = Array.isArray(state.log) ? state.log : [];
+    if (!entries.length) {
+      els.logContent.innerHTML = `<p class="log-empty">A folha ainda está em branco.</p>`;
+      return;
+    }
+    els.logContent.innerHTML = entries.map((e) => {
+      if (e.t === "sep") return `<div class="log-sep"><span>${escHtml(e.text)}</span></div>`;
+      if (e.t === "choice") return `<p class="log-choice">▸ Decidi: ${escHtml(e.text)}</p>`;
+      if (e.who) return `<p class="log-line"><span class="log-who">${escHtml(e.who)}:</span> ${escHtml(e.text)}</p>`;
+      return `<p class="log-line log-narration">${escHtml(e.text)}</p>`;
+    }).join("");
+  }
+  function openLog() {
+    if (logCloseTimer) { clearTimeout(logCloseTimer); logCloseTimer = null; }
+    renderLog();
+    els.logOverlay.classList.remove("hidden", "closing");
+    prepareMask(els.logContent, els.logOverlay, logSweep);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        els.logContent.scrollTop = els.logContent.scrollHeight;
+      });
+    });
+  }
+  let logCloseTimer = null;
+  function closeLog() {
+    cancelSweep(logSweep);
+    if (els.logOverlay.classList.contains("hidden")) return;
+    els.logOverlay.classList.add("closing");
+    if (logCloseTimer) clearTimeout(logCloseTimer);
+    logCloseTimer = setTimeout(() => {
+      els.logOverlay.classList.add("hidden");
+      els.logOverlay.classList.remove("closing");
+      logCloseTimer = null;
+    }, 230);
+  }
+  els.btnLog.addEventListener("click", openLog);
+  document.getElementById("log-close").addEventListener("click", closeLog);
+  els.logOverlay.addEventListener("click", (e) => {
+    if (e.target === els.logOverlay) closeLog();
   });
 
   // Menu do ESC: salvar, carregar, reiniciar
@@ -2259,10 +2374,15 @@
       els.escMsg.textContent = "Nenhum save encontrado.";
       return;
     }
-    Object.assign(state, JSON.parse(raw));
+    const parsedSave = JSON.parse(raw);
+    Object.assign(state, parsedSave);
+    // Save antigo (sem o campo "log") não sobrescreve o array via
+    // assign — sem este corte, a folha herdaria a abertura exibida
+    // no boot, atrás da tela de título. Folha de save antigo = vazia.
+    if (!Array.isArray(parsedSave.log)) state.log = [];
     seenHypotheses = state.hypotheses.length;
     closeEsc();
-    if (state.currentScene) startScene(state.currentScene);
+    if (state.currentScene) { logReplayGuard = true; startScene(state.currentScene); }
     else renderDistrict(state.district);
   });
   function showTitleScreen() {
@@ -2304,12 +2424,14 @@
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
-        Object.assign(state, JSON.parse(raw));
+        const parsedSave = JSON.parse(raw);
+        Object.assign(state, parsedSave);
+        if (!Array.isArray(parsedSave.log)) state.log = [];
         seenHypotheses = state.hypotheses.length;
       }
     } catch (_) {}
     hideTitleScreen();
-    if (state.currentScene) startScene(state.currentScene);
+    if (state.currentScene) { logReplayGuard = true; startScene(state.currentScene); }
     else renderDistrict(state.district);
   });
 
@@ -2335,6 +2457,7 @@
     if (e.key !== "Escape") return;
     if (!els.titleScreen.classList.contains("hidden")) return;
     if (!els.escOverlay.classList.contains("hidden")) closeEsc();
+    else if (!els.logOverlay.classList.contains("hidden")) closeLog();
     else if (!els.bookOverlay.classList.contains("hidden")) closeBook();
     else openEsc();
   });
@@ -2370,6 +2493,7 @@
     renderDistrict,
     renderInterior,
     startScene,
+    openLog,
     setPeriod: (i) => {
       state.periodIndex = Math.max(0, Math.min(2, i));
       if (!state.currentScene) renderDistrict(state.district);

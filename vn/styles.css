@@ -735,6 +735,15 @@ body {
   width: 64px; height: 70px;
   z-index: 25; pointer-events: auto;
 }
+#dialogue-box.console-only #btn-log {
+  position: fixed; right: 31px; top: calc(50% + 100px); bottom: auto;
+  transform: translateY(-50%) rotate(5deg);
+  width: 48px; height: 36px;
+  z-index: 24; pointer-events: auto;
+}
+#dialogue-box.console-only #btn-log:hover {
+  transform: translateY(calc(-50% - 3px)) rotate(3deg);
+}
 #dialogue-box.console-only #btn-pouch:hover,
 #dialogue-box.console-only #btn-book:hover {
   transform: translateY(calc(-50% - 3px)) rotate(-1.5deg);
@@ -751,7 +760,8 @@ body {
 #dialogue-box.console-only.map-mode .nixie-rack,
 #dialogue-box.console-only.map-mode .risk-gauges,
 #dialogue-box.console-only.map-mode #btn-pouch,
-#dialogue-box.console-only.map-mode #btn-book {
+#dialogue-box.console-only.map-mode #btn-book,
+#dialogue-box.console-only.map-mode #btn-log {
   display: none;
 }
 /* Cena de diálogo: a HUD da Resh NÃO recolhe (decisão do Rui, vale pra
@@ -777,6 +787,15 @@ body {
   width: 64px; height: 70px;
   z-index: 25;
 }
+#btn-log.hud-pinned {
+  position: fixed; right: 31px; top: calc(50% + 100px); bottom: auto;
+  transform: translateY(-50%) rotate(5deg);
+  width: 48px; height: 36px;
+  z-index: 24;
+}
+#btn-log.hud-pinned:hover {
+  transform: translateY(calc(-50% - 3px)) rotate(3deg);
+}
 #btn-pouch.hud-pinned:hover,
 #btn-book.hud-pinned:hover {
   transform: translateY(calc(-50% - 3px)) rotate(-1.5deg);
@@ -796,7 +815,8 @@ body {
    narration-mode no stage) eles permanecem nas bordas, hud-pinned. */
 #stage.narration-mode .nixie-rack.hud-pinned,
 #stage.narration-mode #btn-pouch.hud-pinned,
-#stage.narration-mode #btn-book.hud-pinned { display: none; }
+#stage.narration-mode #btn-book.hud-pinned,
+#stage.narration-mode #btn-log.hud-pinned { display: none; }
 #choices-list { display: flex; flex-direction: column; gap: 7px; transition: opacity 0.28s ease; }
 .choice-btn {
   text-align: left; background: rgba(226,210,181,0.85); color: var(--ink);
@@ -841,6 +861,25 @@ body {
 }
 #btn-book { right: -176px; bottom: -70px; width: 74px; height: 82px; }
 #btn-pouch { right: -178px; bottom: 44px; width: 76px; height: 70px; }
+/* Folha solta do backlog: a pontinha de papel enfiada debaixo do
+   livrinho — um retângulo de papel creme com linhas rabiscadas,
+   levemente torto, espiando por trás/embaixo do caderno. */
+#btn-log {
+  position: absolute; z-index: 15; padding: 0; cursor: pointer;
+  right: -158px; bottom: -104px; width: 58px; height: 44px;
+  transform: rotate(5deg);
+  background: linear-gradient(160deg, #f8f0dc, #eee1c4);
+  border: 1.5px solid rgba(139, 90, 43, 0.7);
+  border-radius: 3px 9px 4px 7px;
+  box-shadow: 0 6px 14px rgba(20, 13, 8, 0.5);
+  transition: transform 0.15s ease;
+}
+#btn-log::before {
+  content: ""; position: absolute; inset: 8px 9px 7px 12px;
+  background: repeating-linear-gradient(180deg, transparent 0 6px, rgba(92, 73, 56, 0.4) 6px 7.5px);
+  border-left: 1.5px solid rgba(179, 55, 42, 0.45);
+}
+#btn-log:hover { transform: rotate(3deg) translateY(-3px); }
 #btn-book:hover, #btn-pouch:hover { transform: translateY(-3px) rotate(-1.5deg); }
 /* Fundo simples: disco creme com a silhueta de uma engrenagem, parado */
 #btn-book::before, #btn-pouch::before {
@@ -945,6 +984,65 @@ body {
   border: 2px solid var(--brass); font-size: 15px; cursor: pointer; font-family: inherit;
 }
 .btn-close:hover { background: var(--brass); color: #1a120b; }
+
+/* Folha solta do backlog: um pergaminho avulso que desliza de debaixo
+   do livrinho (sobe torto, assenta com uma viradinha) e desliza de
+   volta ao fechar. O registro é textão corrido em caligrafia: falas
+   com o nome em destaque discreto, narração em itálico sem dono,
+   decisão recuada, e separador manuscrito quando muda o contexto. */
+#log-overlay { z-index: 45; }
+#log-card {
+  position: relative;
+  width: min(680px, 94vw);
+  max-height: 88dvh;
+  background: url("assets/ui/pergaminho.webp") center / cover no-repeat, #f1e5c8;
+  border-radius: 6px;
+  box-shadow: 0 22px 34px rgba(0, 0, 0, 0.8);
+  padding: 30px 38px 26px;
+  transform: rotate(-0.6deg);
+  animation: logSlideOut 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes logSlideOut {
+  from { opacity: 0; transform: translateY(52px) rotate(1.6deg); }
+  to { opacity: 1; transform: translateY(0) rotate(-0.6deg); }
+}
+#log-overlay.closing #log-card { animation: logSlideBack 0.22s ease-in forwards; }
+@keyframes logSlideBack {
+  to { opacity: 0; transform: translateY(52px) rotate(1.2deg); }
+}
+#log-content {
+  max-height: calc(88dvh - 62px);
+  overflow-y: auto; overflow-x: hidden;
+  padding: 4px 8px 6px 2px;
+  font-family: "Caveat", cursive;
+  color: #2b2118;
+  scrollbar-width: thin; scrollbar-color: rgba(139, 90, 43, 0.6) transparent;
+}
+.log-sep {
+  display: flex; align-items: center; gap: 12px;
+  margin: 16px 0 10px;
+  font-size: 20px; font-weight: 700; color: #7a4a21;
+  letter-spacing: 0.02em; white-space: nowrap;
+}
+.log-sep:first-child { margin-top: 2px; }
+.log-sep::before, .log-sep::after {
+  content: ""; flex: 1 1 auto;
+  border-top: 1.5px dashed rgba(139, 90, 43, 0.5);
+}
+.log-line { font-size: 22px; line-height: 1.32; margin: 0 0 8px; }
+.log-who { font-weight: 700; color: #8b5a2b; }
+.log-narration { font-style: italic; color: #4a3826; }
+.log-choice {
+  font-size: 21px; font-style: italic; line-height: 1.3;
+  margin: 0 0 9px 20px; color: #6d4c2f;
+}
+.log-empty {
+  font-size: 23px; font-style: italic; text-align: center;
+  color: #6d5836; margin: 26px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #log-card, #log-overlay.closing #log-card { animation: none; }
+}
 
 /* Livrinho: painted open logbook, its white backdrop cut away so the
    cover and the gear clasp sit straight on the dark overlay. The name

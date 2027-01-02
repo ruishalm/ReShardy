@@ -107,6 +107,9 @@
           <img src="assets/ui/livrinho-fechado.webp" alt="" />
           <span id="hyp-count" class="pill">0</span>
         </button>
+        <!-- Folha solta do backlog: uma pontinha de papel enfiada debaixo
+             do livrinho; clicar desliza a folha com o registro da conversa. -->
+        <button id="btn-log" title="Registro da conversa, folha solta" aria-label="Abrir o registro da conversa, folha solta debaixo do livrinho"></button>
       </section>
 
       <!-- Gauge reveal: when Resh starts investigating the Cog, a big gauge
@@ -131,6 +134,16 @@
         <button class="book-tab" data-tab="hipoteses"><span class="tab-label">Hipóteses</span> <span id="book-hyp-count" class="pill hidden">0</span></button>
         <button class="book-tab" data-tab="inventarios"><span class="tab-label">Inventários</span></button>
         <div id="book-content"></div>
+      </div>
+    </aside>
+
+    <!-- Folha solta do backlog: desliza de debaixo do livrinho com o
+         registro corrido da conversa (falas, narração e decisões).
+         Só leitura: nada de voltar à cena por aqui. -->
+    <aside id="log-overlay" class="overlay hidden">
+      <div id="log-card">
+        <button id="log-close" class="btn-close" title="Fechar o registro">✕</button>
+        <div id="log-content"></div>
       </div>
     </aside>
 

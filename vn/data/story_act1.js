@@ -76,7 +76,8 @@ window.KORBIA_SCENES = {
   // pessoa acontece exatamente aqui, na entrada do quarto;
   // daqui ela entra no quarto clicável (gotoInterior) em modo abertura
   // (flag "opening") e a saída da casa dispara a viagem de câmera até
-  // a oficina, onde a intro_2 acontece. Textos novos = PROPOSTA.
+  // a oficina, onde a intro_2 acontece. Textos novos = PROPOSTA aceita
+  // pelo Rui em 02/jan/2027 (texto oficial, sem cortes).
   casa_manha_1: {
     solo: true,
     district: "sul",
@@ -1970,7 +1971,8 @@ window.KORBIA_SCENES = {
     next: null
   },
 
-  // Encontros com Automáticos (dia a dia) — PROPOSTA, Rui revisar.
+  // Encontros com Automáticos (dia a dia) — PROPOSTA aceita pelo Rui
+  // em 02/jan/2027 (texto oficial, sem cortes).
   // O coração de toda variante é o beat dele: ele para na frente dela,
   // o cristal amplia o brilho e as engrenagens do peito aceleram (ela
   // sabe que ele está analisando ela); na frase seguinte, ele segue o
