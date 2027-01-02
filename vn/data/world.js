@@ -16,16 +16,24 @@ window.KORBIA_WORLD = {
     vizinha_sul: "assets/sprites/vizinha_sul.png",
     jovem_kessel: "assets/sprites/jovem_kessel.png"
   },
-  // Enquadramento de rosto pros monólogos (cenas marcadas com solo: true
-  // no story): o retrato de torso é ampliado em torno do rosto dela, via
-  // CSS sobre o sprite que já existe (nenhum arquivo de arte novo).
+  // Arte de rosto dedicada pros monólogos (cenas com solo: true): no
+  // solo, o engine exibe este asset no lugar do sprite de torso. Os
+  // rostos foram recortados em resolução nativa das artes originais
+  // (o rosto dentro do sprite de torso tinha só ~110×140 px úteis).
+  portraitFaceAsset: {
+    resh: "assets/sprites/rosto_resh.png",
+    resh_seria: "assets/sprites/rosto_resh_seria.png",
+    resh_tensa: "assets/sprites/rosto_resh_tensa.png"
+  },
+  // Enquadramento de rosto pros monólogos: a arte de rosto já vem
+  // enquadrada na cabeça, então o zoom CSS é só um respiro de ajuste.
   // scale = zoom da ampliação; x/y = centro do rosto em % da arte.
   // Só pros retratos da Resh: monólogo em que o retrato em cena é de
   // outro personagem (ex.: o Cog em centro_cog_ritual) segue de torso.
   portraitFace: {
-    resh: { scale: 2.35, x: 52, y: 20 },
-    resh_seria: { scale: 2.3, x: 48, y: 18 },
-    resh_tensa: { scale: 2.3, x: 48, y: 18 }
+    resh: { scale: 1.1, x: 50, y: 42 },
+    resh_seria: { scale: 0.74, x: 50, y: 10 },
+    resh_tensa: { scale: 0.76, x: 50, y: 8 }
   },
   portraitFacing: {
     resh: "front",
