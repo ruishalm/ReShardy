@@ -1395,27 +1395,40 @@ body {
    então a regra de largura do celular não pega): moldura fina e fonte menor
    que nem no celular em retrato, pra caixa não engolir a cena. */
 @media (max-height: 540px) {
-  #dialogue-box {
-    width: min(980px, calc(100% - 110px));
-    bottom: calc(26px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    border-width: 42px; border-image-width: 42px;
-  }
-  /* Em tela baixa a arte fica com pelo menos ~44% do palco: a caixa para
-     em 56% e o resto do texto rola por dentro dela. */
-  #dialogue-box:not(.console-only) { max-height: 56%; }
-  /* Instrumentos fixados nas bordas também encolhem em tela baixa:
-     no tamanho de desktop eles cobriam o retrato de quem fala. */
+  /* Instrumentos fixados nas bordas encolhem em tela baixa: no tamanho
+     de desktop eles cobriam o retrato de quem fala. */
   .nixie-rack.hud-pinned { transform: scale(0.78); transform-origin: top right; }
   #btn-pouch.hud-pinned { width: 50px; height: 47px; top: calc(50% - 52px); }
   #btn-book.hud-pinned { width: 50px; height: 55px; top: calc(50% + 36px); }
   #btn-log.hud-pinned { width: 40px; height: 30px; top: calc(50% + 82px); }
-  #dialogue-inner { margin: -28px -22px -24px; }
-  .frame-corner { width: 108px; }
-  .corner-tl { top: -62px; left: -62px; }
-  .corner-tr { top: -62px; right: -62px; }
-  .corner-bl { bottom: -62px; left: -62px; }
-  .corner-br { bottom: -62px; right: -62px; }
   #dialogue-text { font-size: 15px; line-height: 1.5; }
+
+  /* Faixa de legenda (escolha do Rui, 02/jan/2027: "só mexer na caixa
+     não vai rolar"): em tela baixa a caixa de pergaminho SAI e a fala
+     vai numa faixa escurecida sobre a arte, que nem legenda de filme —
+     a cena fica quase inteira visível enquanto lê. A paginação
+     automática mede e pagina dentro desta faixa. Desktop intacto. */
+  #dialogue-box:not(.console-only) {
+    width: 100%; left: 0; transform: none; bottom: 0;
+    border: none; border-image: none;
+    background: linear-gradient(180deg, rgba(18,11,7,0) 0%, rgba(18,11,7,0.52) 30%, rgba(18,11,7,0.88) 100%);
+    box-shadow: none;
+    max-height: 54%;
+    padding: 36px 20px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  #dialogue-box.box-enter { animation: bandRise 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+  #dialogue-box:not(.console-only) .frame-corner { display: none; }
+  #dialogue-box:not(.console-only) #dialogue-inner { margin: 0; }
+  #dialogue-box:not(.console-only) #dialogue-text {
+    color: #f6ecd7; text-shadow: 0 1px 4px rgba(0,0,0,0.85); min-height: 40px;
+  }
+  #dialogue-box:not(.console-only) #dialogue-footer { border-top-color: rgba(230,205,160,0.35); }
+  #dialogue-box:not(.console-only) .day-meta { color: #efe3c8; }
+  #dialogue-box:not(.console-only) .day-meta small { color: #c9b48c; }
+}
+@keyframes bandRise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Phone: thinner frame, smaller instruments, book turns upright */
