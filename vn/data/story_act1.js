@@ -79,7 +79,7 @@ window.KORBIA_SCENES = {
     district: "sul",
     bg: "../referencias/38_lugar_quarto_resh.jpg",
     speaker: "Reshardy",
-    portrait: "resh",
+    portrait: "resh_seria",
     pos: "left",
     text: "Levanto, lavo o rosto na bacia e prendo as ferramentas na cintura. O Sr. Torno me espera na oficina dele, lá no Leste, e chefe de oficina não gosta de esperar. Antes de sair, deixa eu me ajeitar por aqui.",
     gotoInterior: "casa_resh"
