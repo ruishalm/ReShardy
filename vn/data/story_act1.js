@@ -134,7 +134,7 @@ window.KORBIA_SCENES = {
         {
           label: "Discutir hipótese sobre o Cog que hesitou",
           cost: "-1 Carga Social · +1 em Cristal desgastado",
-          requires: { battery: 1, flag: "zoioNoZoio", flagNot: "tornoTestedHyp" },
+          requires: { battery: 1, flag: "zoioNoZoio", flagNot: "tornoTestedHyp", hypExists: "hyp_cristal_gasto" },
           effects: {
             battery: -1,
             setFlag: "tornoTestedHyp",
@@ -176,6 +176,7 @@ window.KORBIA_SCENES = {
               score: 0,
               confirmAt: 3,
               discardAt: -2,
+              parent: "hyp_olhou_olho",
               note: "Se o Daro olhou nos meus olhos, será que outros Cogs na passarela também estão reagindo?"
             },
             focusHyp: "hyp_outros_cogs"
@@ -904,14 +905,7 @@ window.KORBIA_SCENES = {
         cost: "-1 Carga Social · -10% Ferramentas · +1 Alerta · +2 em Cristal desgastado",
         requires: { battery: 1, tools: 10, flag: "zoioNoZoio", flagNot: "confirmedCogCenter" },
         effects: {
-          battery: -1, tools: -10, alert: 1, setFlag: "confirmedCogCenter",
-          hypEvidence: {
-            id: "hyp_cristal_gasto",
-            evId: "lentes_centro_opaco",
-            delta: 2,
-            text: "Nas 3 lentes, o cristal do implante tá quase todo opaco, sem madrepérola.",
-            note: "O cristal dentro do implante de 1/4 do crânio desse Cog perdeu o brilho madrepérola — está quase todo opaco!"
-          }
+          battery: -1, tools: -10, alert: 1, setFlag: "confirmedCogCenter"
         },
         next: "cog_confirmacao_lentes"
       },
@@ -1049,64 +1043,7 @@ window.KORBIA_SCENES = {
       unlockGauges: true
     },
     text: "Foi coisa da minha cabeça ou ele realmente me olhou nos olhos?! Não. Eu vi. Preciso anotar isso antes que eu mesma me convença de que sonhei.",
-    choices: [
-      {
-        label: "Anotar: o cristal do implante dele tá desgastado",
-        effects: {
-          addHyp: {
-            id: "hyp_cristal_gasto",
-            kind: "misterio",
-            title: "Cristal do implante desgastado",
-            score: 0,
-            confirmAt: 3,
-            discardAt: -2,
-            note: "O implante de 1/4 do crânio parecia velho. Se o cristal perdeu a carga madrepérola, a diretiva pode estar falhando."
-          },
-          focusHyp: "hyp_cristal_gasto"
-        },
-        next: null
-      },
-      {
-        label: "Anotar: alguém de baixo sabotou esse Cog",
-        effects: {
-          addHyp: {
-            id: "hyp_sabotagem",
-            kind: "misterio",
-            title: "Alguém sabotou esse Cog?",
-            score: 0,
-            confirmAt: 3,
-            discardAt: -2,
-            note: "Será que alguém de baixo mexeu no implante dele com ferramentas? Vale checar os restos no Depósito."
-          },
-          focusHyp: "hyp_sabotagem"
-        },
-        next: null
-      },
-      {
-        label: "Anotar as duas suspeitas no caderno",
-        effects: {
-          addHyp: {
-            id: "hyp_cristal_gasto",
-            kind: "misterio",
-            title: "Cristal do implante desgastado",
-            score: 0,
-            confirmAt: 3,
-            discardAt: -2,
-            note: "O implante de 1/4 do crânio parecia velho. Se o cristal perdeu a carga madrepérola, a diretiva pode estar falhando."
-          },
-          addHyp2: {
-            id: "hyp_sabotagem",
-            kind: "misterio",
-            title: "Alguém sabotou esse Cog?",
-            score: 0,
-            confirmAt: 3,
-            discardAt: -2,
-            note: "Será que alguém de baixo mexeu no implante dele com ferramentas? Vale checar os restos no Depósito."
-          }
-        },
-        next: null
-      }
-    ]
+    next: null
   },
 
   evento_zoio_repeat_1: {
@@ -1174,8 +1111,53 @@ window.KORBIA_SCENES = {
     speaker: "Reshardy",
     portrait: "resh_seria",
     pos: "left",
+    // DESDOBRAMENTO: é aqui que a pergunta muda de "ele olhou?" pra
+    // "POR QUE ele olhou?". As duas filhas rivais nascem juntas e
+    // herdam a evidência das lentes: +2 na de cristal (é a evidência
+    // dela) e contexto delta 0 na de sabotagem.
+    effects: {
+      addHyp: {
+        id: "hyp_cristal_gasto",
+        kind: "misterio",
+        title: "Cristal do implante desgastado",
+        confirmAt: 3,
+        discardAt: -2,
+        parent: "hyp_olhou_olho",
+        rivalGroup: "causa_cog",
+        note: "O implante de 1/4 do crânio parecia velho. Se o cristal perdeu a carga madrepérola, a diretiva pode estar falhando."
+      },
+      addHyp2: {
+        id: "hyp_sabotagem",
+        kind: "misterio",
+        title: "Alguém sabotou esse Cog?",
+        confirmAt: 3,
+        discardAt: -2,
+        parent: "hyp_olhou_olho",
+        rivalGroup: "causa_cog",
+        note: "Será que alguém de baixo mexeu no implante dele com ferramentas? Vale checar os restos no Depósito.",
+        evidences: [{ evId: "lentes_centro_opaco", delta: 0, text: "O cristal tava opaco; desgaste ou mão de alguém, ainda não sei." }]
+      },
+      hypEvidence: {
+        id: "hyp_cristal_gasto",
+        evId: "lentes_centro_opaco",
+        delta: 2,
+        text: "Nas 3 lentes, o cristal do implante tá quase todo opaco, sem madrepérola.",
+        note: "O cristal dentro do implante de 1/4 do crânio desse Cog perdeu o brilho madrepérola — está quase todo opaco!"
+      }
+    },
     text: "Puxo as 3 lentes rápido antes do Autômato virar a ponte: bingo! O cristal no implante dele tá praticamente opaco, quase sem madrepérola nenhuma. Diferente dos outros Cogs. Mas senti o olhar frio da patrulha perto, melhor não demorar.",
-    next: null
+    choices: [
+      {
+        label: "Começar pelo cristal desgastado",
+        effects: { focusHyp: "hyp_cristal_gasto" },
+        next: null
+      },
+      {
+        label: "Começar pela suspeita de sabotagem",
+        effects: { focusHyp: "hyp_sabotagem" },
+        next: null
+      }
+    ]
   },
 
   norte_varek: {

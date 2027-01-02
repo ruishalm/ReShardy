@@ -194,8 +194,14 @@
       if (h.note) existing.note = h.note;
       if (typeof h.score === "number") existing.score = h.score;
       if (h.stage) existing.stage = h.stage;
+      // Vínculo de família (desdobramento): saves antigos não têm os
+      // campos; quando a cena do desdobramento redeclara a hipótese,
+      // ela ganha o parentesco sem perder score nem evidências.
+      if (h.parent) existing.parent = h.parent;
+      if (h.rivalGroup) existing.rivalGroup = h.rivalGroup;
       if (!existing.evidences) existing.evidences = [];
       if (typeof h.score === "number" && !h.stage) recomputeHypStage(existing);
+      applyRivalDiscard(existing);
     } else {
       const kind = h.kind || "misterio";
       const entry = {
@@ -207,11 +213,40 @@
         discardAt: typeof h.discardAt === "number" ? h.discardAt : -2,
         stage: h.stage || "supposition",
         note: h.note || "",
-        evidences: h.evidences ? h.evidences.map((e) => ({ ...e })) : []
+        evidences: h.evidences ? h.evidences.map((e) => ({ ...e })) : [],
+        parent: h.parent || null,
+        rivalGroup: h.rivalGroup || null
       };
       if (!h.stage) recomputeHypStage(entry);
       state.hypotheses.push(entry);
+      applyRivalDiscard(entry);
     }
+  }
+
+  // Única regra nova do desdobramento: provar uma rival descarta as
+  // irmãs abertas do mesmo grupo (mesma mãe, mesmo rivalGroup), com a
+  // anotação dela no topo da lista de evidências da descartada.
+  // Descarte por evidência NÃO dispara isto — só confirmação dispara.
+  // Filha sem rivalGroup nunca entra na regra, nem como gatilho.
+  function applyRivalDiscard(winner) {
+    if (!winner || !winner.rivalGroup || winner.stage !== "confirmed") return;
+    let discardedAny = false;
+    state.hypotheses.forEach((s) => {
+      if (s.id === winner.id) return;
+      if (!s.rivalGroup || s.rivalGroup !== winner.rivalGroup) return;
+      if ((s.parent || null) !== (winner.parent || null)) return;
+      if (s.stage === "confirmed" || s.stage === "discarded") return;
+      if (!s.evidences) s.evidences = [];
+      if (!s.evidences.some((e) => e.evId === "rival_descartada")) {
+        s.evidences.unshift({ evId: "rival_descartada", delta: 0, text: "Descartada: a outra explicação se provou." });
+      }
+      s.score = typeof s.discardAt === "number" ? s.discardAt : -2;
+      s.stage = "discarded";
+      discardedAny = true;
+    });
+    // Resolução sem CG: só o pulso do ícone do livrinho, como nas
+    // atualizações de hipótese.
+    if (discardedAny) pulseBookIcon();
   }
 
   function addHypEvidence(ev) {
@@ -232,6 +267,7 @@
     const maxScore = typeof h.confirmAt === "number" ? h.confirmAt : 3;
     h.score = Math.max(minScore, Math.min(maxScore, (h.score || 0) + delta));
     recomputeHypStage(h);
+    applyRivalDiscard(h);
   }
 
   // Alerta/Tensão form a single HUD block that only exists once Resh starts
@@ -324,19 +360,19 @@
     setTimeout(() => els.btnBook.classList.remove("hyp-pulse"), 1750);
   }
 
-  function onNewHypothesis(h) {
+  function onNewHypothesis(h, exprOverride) {
     // Hipótese de ofício é serviço que alguém entregou na mão dela, não
     // descoberta: entra quieta no livrinho, só com o pulso do ícone.
     // A CG de anotar é pras hipóteses que ela levanta investigando.
     if (!h || h.kind === "oficio") { pulseBookIcon(); return; }
-    playNoteCg(h, pulseBookIcon);
+    playNoteCg(h, pulseBookIcon, exprOverride);
   }
 
-  function playNoteCg(h, done) {
+  function playNoteCg(h, done, exprOverride) {
     const scene = window.KORBIA_SCENES[state.currentScene];
     if (noteCgPlaying || (scene && scene.cg)) { done(); return; }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
-    let expr = noteExpressionFor(h);
+    let expr = exprOverride || noteExpressionFor(h);
     if (expr === lastNoteExpression && expr !== "base") expr = "base";
     lastNoteExpression = expr;
     noteCgPlaying = true;
@@ -479,8 +515,13 @@
       // Se nasceu alguma hipótese de descoberta, a CG é dela; serviço
       // de ofício sozinho entra quieto (só o pulso, via onNewHypothesis
       // com a de ofício ou direto).
-      const discovery = newHyps.find((h) => h.kind !== "oficio");
-      if (discovery) onNewHypothesis(discovery);
+      // Desdobramento: as filhas rivais nascem juntas, no mesmo
+      // instante — é UMA CG só, com expressão séria (ela está pesando
+      // duas explicações), e a regra de não repetir a expressão
+      // anterior continua valendo dentro do playNoteCg.
+      const splitChild = newHyps.find((h) => h.rivalGroup);
+      const discovery = splitChild || newHyps.find((h) => h.kind !== "oficio");
+      if (discovery) onNewHypothesis(discovery, splitChild ? "seria" : undefined);
       else pulseBookIcon();
     }
     if (eff.advancePeriod && state.periodIndex < 2) {
@@ -1813,7 +1854,7 @@
       } else {
         const labels = { supposition: "Suposição", tested: "Ganhando força", confirmed: "Confirmada", discarded: "Descartada" };
         const kindLabels = { oficio: "Ofício", misterio: "Mistério" };
-        const hypCard = (h) => {
+        const hypCard = (h, opts = {}) => {
           const score = typeof h.score === "number" ? h.score : 0;
           const min = typeof h.discardAt === "number" ? h.discardAt : -2;
           const max = typeof h.confirmAt === "number" ? h.confirmAt : (h.kind === "oficio" ? 2 : 3);
@@ -1838,11 +1879,16 @@
           const kind = h.kind || "misterio";
           const resolved = h.stage === "confirmed" || h.stage === "discarded";
           const isFocused = !resolved && state.focusedHypId === h.id;
-          const followBtn = resolved
+          // Depois que a mãe desdobra, o Seguir mora nas filhas: o
+          // cartão da mãe perde o botão (ela persegue uma explicação,
+          // não a pergunta que ramificou).
+          const followBtn = resolved || opts.isMother
             ? ""
             : `<div class="hyp-actions"><button class="hyp-follow-btn${isFocused ? " active" : ""}" data-hyp="${h.id}">${isFocused ? "★ Seguindo" : "Seguir"}</button></div>`;
+          const splitLine = opts.isMother ? `<p class="hyp-split-note">se abriu em duas suspeitas</p>` : "";
+          const familyCls = opts.isMother ? " hyp-mother" : (opts.isChildCard ? " hyp-child" : "");
           return `
-          <div class="hyp-card hyp-${h.stage}${isFocused ? " hyp-focused" : ""}">
+          <div class="hyp-card hyp-${h.stage}${isFocused ? " hyp-focused" : ""}${familyCls}">
             <div class="hyp-meta">
               <span class="hyp-stage">${labels[h.stage] || h.stage}</span>
               <span class="hyp-kind hyp-kind-${kind}">${kindLabels[kind] || kind}</span>
@@ -1853,21 +1899,61 @@
               <span class="hyp-score ${scoreCls}">${scoreLabel}</span>
             </div>
             <p>${h.note}</p>
+            ${splitLine}
             ${evs}
             ${followBtn}
           </div>`;
         };
-        // Quebra de página: a primeira metade na esquerda, o resto na direita.
-        const cut = Math.ceil(state.hypotheses.length / 2);
+        // Família em bloco: a mãe aparece com as filhas recuadas logo
+        // abaixo, ligadas por traço; entre filhas rivais do mesmo grupo,
+        // um "ou" manuscrito. Filha cuja mãe não está na lista (não
+        // acontece no Ato 1) cai de volta pra cartão solto.
+        const childrenOf = (id) => state.hypotheses.filter((x) => (x.parent || null) === id);
+        const isOrphanChild = (h) => Boolean(h.parent) && !state.hypotheses.some((x) => x.id === h.parent);
+        const blocks = [];
+        state.hypotheses.forEach((h) => {
+          if (h.parent && !isOrphanChild(h)) return; // sai dentro do bloco da mãe
+          const kids = childrenOf(h.id);
+          if (kids.length === 0) {
+            blocks.push({ size: 1, html: hypCard(h) });
+            return;
+          }
+          let html = `<div class="hyp-family">${hypCard(h, { isMother: true })}`;
+          kids.forEach((k, i) => {
+            const prev = kids[i - 1];
+            if (i > 0 && prev && prev.rivalGroup && k.rivalGroup && prev.rivalGroup === k.rivalGroup) {
+              html += `<div class="hyp-ou" aria-hidden="true">ou</div>`;
+            }
+            html += hypCard(k, { isChildCard: true });
+          });
+          html += `</div>`;
+          blocks.push({ size: 1 + kids.length, html });
+        });
+        // Quebra de página por bloco: família não se separa entre as
+        // páginas; os blocos enchem a esquerda até perto da metade dos
+        // cartões e o resto vai pra direita.
+        const totalCards = blocks.reduce((n, b) => n + b.size, 0);
+        const target = Math.ceil(totalCards / 2);
+        const leftBlocks = [];
+        const rightBlocks = [];
+        let leftCount = 0;
+        blocks.forEach((b) => {
+          if (leftCount === 0 || leftCount + b.size <= target) {
+            leftBlocks.push(b);
+            leftCount += b.size;
+          } else {
+            rightBlocks.push(b);
+          }
+        });
         els.bookContent.innerHTML = `
           <section class="book-page">
             <div class="book-head"><h3>Hipóteses</h3></div>
             ${dailyPadHTML()}
-            ${state.hypotheses.slice(0, cut).map(hypCard).join("")}
+            ${leftBlocks.map((b) => b.html).join("")}
           </section>
           <section class="book-page">
             <div class="book-head" aria-hidden="true"></div>
-            ${state.hypotheses.slice(cut).map(hypCard).join("")}
+            ${rightBlocks.map((b) => b.html).join("")}
           </section>`;
         els.bookContent.querySelectorAll(".hyp-follow-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
