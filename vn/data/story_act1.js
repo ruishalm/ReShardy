@@ -5,6 +5,18 @@ window.KORBIA_SCENES = {
     speaker: "Korbia",
     portrait: null,
     text: "Acima de um oceano eterno de nuvens, milhares de balões remendados e cascos de antigos dirigíveis se amarram uns aos outros em cordas e passarelas. Essa é Korbia, uma cidade que aprendeu a viver pendurada no céu. E bem lá no alto, acima de tudo, flutuam mudos os 3 Colossos.",
+    next: "abertura_cogs"
+  },
+  // Frame 2 da abertura (narração): os Cogs ganham frame próprio, com a
+  // arte da separação de sucata aprovada pelo Rui (50_cogs_sucata) e a
+  // lore canônica nova — Cog é gente que a polícia automática levou e
+  // que volta oca (ver DECISOES_ENGENHARIA.md).
+  abertura_cogs: {
+    district: "sul",
+    bg: "../referencias/50_cogs_sucata.jpg",
+    speaker: "Korbia",
+    portrait: null,
+    text: "Pelas pontes, em silêncio, passam os Cogs. Um dia foram gente como todo mundo, até a polícia automática levar. Quem volta, volta oco: casca do que era, só uma engrenagem funcionando no grande maquinário social. Ninguém espera resposta deles. Nem um olhar de volta.",
     next: "abertura_2"
   },
   abertura_2: {
@@ -12,7 +24,7 @@ window.KORBIA_SCENES = {
     bg: "../referencias/21_distrito_sul_cogumelos_dourados.jpg",
     speaker: "Korbia",
     portrait: null,
-    text: "Entre vapores de caldeira, cilindros de pasta nutritiva e lanternas acesas ao cair da noite, os Cogs atravessam as pontes em silêncio absoluto. Ninguém espera resposta deles, nem olhar de volta. Nessa rotina quente e barulhenta vive Reshardy, a faz-tudo que Korbia chama quando alguma coisa quebra.",
+    text: "Em Korbia, a cidade suspensa, o dia começa com vapor de caldeira, cheiro de pasta nutritiva e o rangido de mil cordas. É nessa rotina quente e barulhenta que vive Reshardy, a faz-tudo que Korbia chama quando alguma coisa quebra.",
     next: "casa_manha_1"
   },
   intro_1: {
@@ -58,8 +70,10 @@ window.KORBIA_SCENES = {
     ]
   },
 
-  // Abertura reformulada: o dia começa na casa dela, no Sul. As duas
-  // narrações de mundo (abertura_1/2) caem neste beat dela acordando;
+  // Abertura reformulada: o dia começa na casa dela, no Sul. Os três
+  // frames de narração de mundo (abertura_1, abertura_cogs, abertura_2)
+  // caem neste beat dela acordando — a virada narração → primeira
+  // pessoa acontece exatamente aqui, na entrada do quarto;
   // daqui ela entra no quarto clicável (gotoInterior) em modo abertura
   // (flag "opening") e a saída da casa dispara a viagem de câmera até
   // a oficina, onde a intro_2 acontece. Textos novos = PROPOSTA.
