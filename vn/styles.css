@@ -152,7 +152,7 @@ body {
   pointer-events: none;
 }
 
-/* Marcador "você está aqui" do mapa cartográfico: token redondo com o
+/* Marcador "estou aqui" do mapa cartográfico: token redondo com o
    rostinho dela e anel de brilho leve, peça do mapa (não da HUD). */
 .you-are-here {
   position: absolute;
@@ -183,13 +183,23 @@ body {
   50% { box-shadow: 0 4px 14px rgba(15, 10, 5, 0.65), 0 0 0 6px rgba(255, 226, 160, 0.06), 0 0 24px rgba(255, 196, 100, 0.6); }
 }
 .you-are-here .yah-label {
-  margin-top: 3px;
+  position: relative;
+  margin-top: 7px;
+  padding: 5px 13px 6px;
   font-family: "Caveat", cursive;
   font-size: 17px;
   line-height: 1;
-  color: #000;
-  text-shadow: 0 1px 4px rgba(10, 6, 2, 0.9), 0 0 10px rgba(10, 6, 2, 0.6);
+  color: #2b2118;
+  text-shadow: 0 1px 0 rgba(255, 248, 232, 0.75);
   white-space: nowrap;
+}
+.you-are-here .yah-label::before {
+  content: "";
+  position: absolute; inset: -7px -15px; z-index: -1;
+  background: url("assets/ui/mancha-logo.webp") center / 100% 100% no-repeat;
+  opacity: 0.92;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 8px rgba(18, 11, 5, 0.45));
 }
 
 /* CG dela anotando (3d): a imagem fecha como um caderno antes de

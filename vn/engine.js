@@ -835,7 +835,7 @@
   }
 
   function renderDistrict(districtId) {
-    // O marcador "você está aqui" do mapa aponta pro último distrito
+    // O marcador "estou aqui" do mapa aponta pro último distrito
     // de verdade onde ela estava (o mapa em si não é um lugar).
     if (districtId === "mapa" && state.district && state.district !== "mapa") {
       lastRealDistrict = state.district;
@@ -1193,7 +1193,7 @@
       }
     });
 
-    // Marcador "você está aqui": peça do mapa, não da HUD. Um token
+    // Marcador "estou aqui": peça do mapa, não da HUD. Um token
     // redondo com o rostinho dela sobre o distrito onde ela está, com
     // um brilho leve, no lugar das coordenadas que o mapa já usa pros
     // distritos. Passarela das Estrelas não está no mapa grande, então
@@ -1207,7 +1207,7 @@
         marker.style.top = `${here.y}%`;
         marker.innerHTML =
           `<span class="yah-token"><img src="${window.KORBIA_WORLD.portraits.resh}" alt="" /></span>` +
-          `<span class="yah-label">você está aqui</span>`;
+          `<span class="yah-label">estou aqui</span>`;
         els.hotspotsLayer.appendChild(marker);
       }
     }
