@@ -1,0 +1,75 @@
+# Publica o Reshardy no GitHub Pages.
+# O site publicado NAO e o repo inteiro: e um pacote montado com a pasta vn/
+# e apenas os arquivos de referencias/ que o jogo realmente referencia
+# (caminhos ../referencias/... varridos do codigo a cada build).
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Baixar o repo
+        uses: actions/checkout@v4
+
+      - name: Montar o pacote do site
+        run: |
+          set -euo pipefail
+          mkdir -p _site/referencias
+          cp -r vn _site/vn
+          # Lista exata dos fundos referenciados pelo jogo
+          grep -rhoE '\.\./referencias/[A-Za-z0-9_./%-]+' vn/ \
+            | sort -u \
+            | sed 's|^\.\./||' > /tmp/refs.txt
+          echo "Fundos referenciados: $(wc -l < /tmp/refs.txt)"
+          while read -r f; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Arquivo referenciado nao existe no repo: $f"
+              exit 1
+            fi
+            cp "$f" "_site/$f"
+          done < /tmp/refs.txt
+          # Raiz do site redireciona pra tela do jogo
+          cat > _site/index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="pt-BR">
+          <head>
+            <meta charset="utf-8">
+            <title>Reshardy</title>
+            <meta http-equiv="refresh" content="0; url=vn/">
+            <link rel="canonical" href="vn/">
+          </head>
+          <body>
+            <p><a href="vn/">Entrar em Korbia…</a></p>
+          </body>
+          </html>
+          HTML
+          du -sh _site
+
+      - name: Configurar o Pages
+        uses: actions/configure-pages@v5
+
+      - name: Enviar o pacote
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4
