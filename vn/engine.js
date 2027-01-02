@@ -752,32 +752,122 @@
 
   function typeText(text, onDone) {
     if (typeTimer) clearInterval(typeTimer);
-    fullText = text;
-    typeDoneCallback = onDone || null;
-    // Reduced-motion: sem digitação — o texto inteiro aparece direto.
-    if (reducedMotion()) {
-      isTyping = false;
-      els.dialogueText.textContent = text;
-      const cb = typeDoneCallback;
-      typeDoneCallback = null;
-      if (cb) cb();
-      return;
+    // Pagina ANTES de digitar: a medição deixa o texto da última página
+    // candidata no elemento, então o estado se monta do zero abaixo.
+    const pages = paginateText(text);
+    pageState = null;
+    const finishAll = () => { if (onDone) onDone(); };
+    if (pages.length > 1) {
+      pageState = { pages, idx: 0, finalCb: finishAll, sceneContinue: els.btnContinue.onclick };
     }
-    isTyping = true;
-    els.dialogueText.textContent = "";
-    typeClickGuard = true;
-    setTimeout(() => { typeClickGuard = false; }, 0);
-    let idx = 0;
-    // Metade da velocidade antiga (era 2 letras a cada 18ms): a
-    // digitação agora corre o jogo inteiro, então ela respira.
-    typeTimer = setInterval(() => {
-      idx += 2;
-      if (idx >= fullText.length) {
-        stopTyping(onDone);
-      } else {
-        renderTyped(idx);
+    const typePage = (pageText, isLast) => {
+      fullText = pageText;
+      const pageDone = () => {
+        if (!isLast && pageState) {
+          // Página intermediária: o Continuar vira "próxima página".
+          els.btnContinue.onclick = () => {
+            pageState.idx += 1;
+            const p = pageState.pages[pageState.idx];
+            els.btnContinue.classList.add("hidden");
+            typePage(p, pageState.idx >= pageState.pages.length - 1);
+          };
+          els.btnContinue.classList.remove("hidden");
+        } else {
+          if (pageState) {
+            els.btnContinue.onclick = pageState.sceneContinue;
+            pageState = null;
+          }
+          finishAll();
+        }
+      };
+      typeDoneCallback = pageDone;
+      // Reduced-motion: sem digitação — a página inteira aparece direto.
+      if (reducedMotion()) {
+        isTyping = false;
+        els.dialogueText.textContent = pageText;
+        const cb = typeDoneCallback;
+        typeDoneCallback = null;
+        if (cb) cb();
+        return;
       }
-    }, 36);
+      isTyping = true;
+      els.dialogueText.textContent = "";
+      typeClickGuard = true;
+      setTimeout(() => { typeClickGuard = false; }, 0);
+      let idx = 0;
+      // Metade da velocidade antiga (era 2 letras a cada 18ms): a
+      // digitação agora corre o jogo inteiro, então ela respira.
+      typeTimer = setInterval(() => {
+        idx += 2;
+        if (idx >= fullText.length) {
+          stopTyping(pageDone);
+        } else {
+          renderTyped(idx);
+        }
+      }, 36);
+    };
+    typePage(pages[0], pages.length <= 1);
+  }
+
+  // Paginação automática (pedido do Rui, 02/jan/2027): se a fala não cabe
+  // na caixa, ela se parte em páginas na fronteira das frases — a caixa
+  // nunca cresce, nada rola por dentro e nenhuma linha fica cortada no
+  // meio. O Continuar vira "próxima página" até a última, quando devolve
+  // o fluxo normal da cena (escolhas ou avanço). A medição usa o próprio
+  // #dialogue-text já montado pra cena: síncrona, sem pintura no meio.
+  let pageState = null;
+
+  function textFits(t) {
+    els.dialogueText.textContent = t;
+    return els.dialogueText.scrollHeight <= els.dialogueText.clientHeight + 1;
+  }
+
+  function splitLongChunk(chunk, pages) {
+    // Uma frase maior que a caixa inteira: parte por palavras (e, no
+    // limite, por caracteres) até caber.
+    let cur = "";
+    const push = () => { if (cur.trim()) pages.push(cur.trim()); cur = ""; };
+    for (const word of chunk.split(/\s+/).filter(Boolean)) {
+      const cand = cur ? cur + " " + word : word;
+      if (textFits(cand)) { cur = cand; continue; }
+      push();
+      if (textFits(word)) { cur = word; continue; }
+      let w = "";
+      for (const ch of word) {
+        if (textFits(w + ch)) { w += ch; continue; }
+        if (w) pages.push(w);
+        w = ch;
+      }
+      cur = w;
+    }
+    push();
+  }
+
+  function paginateText(text) {
+    // Mede com o Continuar visível: é o estado do fim de cada página, e
+    // o botão fora do layout (display:none) deixaria a área de texto
+    // maior na medição do que na exibição — a página "que cabia" rolava.
+    const contWasHidden = els.btnContinue.classList.contains("hidden");
+    if (contWasHidden) els.btnContinue.classList.remove("hidden");
+    const pages = paginateMeasured(text);
+    if (contWasHidden) els.btnContinue.classList.add("hidden");
+    return pages;
+  }
+
+  function paginateMeasured(text) {
+    if (textFits(text)) return [text];
+    const sentences = text.match(/[^.!?…]+(?:[.!?…]+["»')\]]*)?\s*|.+$/g) || [text];
+    const pages = [];
+    let cur = "";
+    for (const s of sentences) {
+      const cand = cur + s;
+      if (textFits(cand)) { cur = cand; continue; }
+      if (cur.trim()) { pages.push(cur.trim()); cur = ""; }
+      if (textFits(s)) { cur = s; continue; }
+      splitLongChunk(s.trim(), pages);
+    }
+    if (cur.trim()) pages.push(cur.trim());
+    return pages.length ? pages : [text];
   }
 
   // Clique em qualquer parte da caixa de diálogo ou do palco durante a
@@ -1568,7 +1658,10 @@
       }
     };
 
-    els.dialogueText.onclick = () => stopTyping(revealControls);
+    // Sem callback explícito: quem manda é o typeDoneCallback da
+    // digitação, que na fala paginada completa a PÁGINA atual (e não a
+    // cena inteira); sem paginação, ele é o próprio revealControls.
+    els.dialogueText.onclick = () => stopTyping();
 
     if (visibleChoices.length > 0) {
       visibleChoices.forEach((ch, idx) => {
