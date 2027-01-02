@@ -465,8 +465,11 @@ body {
   box-shadow: 0 14px 36px rgba(0,0,0,0.65);
   padding: 0; z-index: 15; transition: opacity 0.25s ease;
   pointer-events: none;
-  /* A caixa NUNCA engole a cena: teto de altura e o texto rola por dentro
-     (no celular em paisagem a narração longa cobria a arte inteira). */
+}
+/* A caixa de diálogo NUNCA engole a cena: teto de altura e o texto rola
+   por dentro (no celular em paisagem a narração longa cobria a arte
+   inteira). Fora do modo console, que é a HUD da exploração em tela cheia. */
+#dialogue-box:not(.console-only) {
   max-height: calc(100% - 64px);
   display: flex; flex-direction: column;
 }
@@ -1397,6 +1400,15 @@ body {
     bottom: calc(26px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     border-width: 42px; border-image-width: 42px;
   }
+  /* Em tela baixa a arte fica com pelo menos ~44% do palco: a caixa para
+     em 56% e o resto do texto rola por dentro dela. */
+  #dialogue-box:not(.console-only) { max-height: 56%; }
+  /* Instrumentos fixados nas bordas também encolhem em tela baixa:
+     no tamanho de desktop eles cobriam o retrato de quem fala. */
+  .nixie-rack.hud-pinned { transform: scale(0.78); transform-origin: top right; }
+  #btn-pouch.hud-pinned { width: 50px; height: 47px; top: calc(50% - 52px); }
+  #btn-book.hud-pinned { width: 50px; height: 55px; top: calc(50% + 36px); }
+  #btn-log.hud-pinned { width: 40px; height: 30px; top: calc(50% + 82px); }
   #dialogue-inner { margin: -28px -22px -24px; }
   .frame-corner { width: 108px; }
   .corner-tl { top: -62px; left: -62px; }

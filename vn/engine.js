@@ -700,6 +700,7 @@
     if (isTyping) {
       isTyping = false;
       els.dialogueText.textContent = fullText;
+      els.dialogueText.scrollTop = els.dialogueText.scrollHeight;
       const cb = onDone || typeDoneCallback;
       typeDoneCallback = null;
       if (cb) cb();
@@ -723,6 +724,8 @@
   function renderTyped(upto) {
     if (!runeActive()) {
       els.dialogueText.textContent = fullText.slice(0, upto);
+      // Se o texto rola dentro da caixa (tela baixa), a digitação fica no fim.
+      els.dialogueText.scrollTop = els.dialogueText.scrollHeight;
       return;
     }
     let html = "";
@@ -735,6 +738,7 @@
       }
     }
     els.dialogueText.innerHTML = html;
+    els.dialogueText.scrollTop = els.dialogueText.scrollHeight;
   }
 
   // O clique que ABRE uma cena (escolha, Continuar, hotspot) sobe pelo
