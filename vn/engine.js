@@ -70,7 +70,7 @@
   const defaultState = () => ({
     day: 1,
     periodIndex: 0, // 0: manha, 1: tarde, 2: noite
-    district: "leste",
+    district: "sul",
     battery: 5,
     favors: 2,
     tools: 100,
@@ -139,6 +139,10 @@
     titleContinue: document.getElementById("title-continue"),
     titleNew: document.getElementById("title-new"),
     sceneBg: document.getElementById("scene-bg"),
+    tripLayer: document.getElementById("trip-layer"),
+    tripFrame: document.getElementById("trip-frame"),
+    tripMap: document.getElementById("trip-map"),
+    tripRing: document.getElementById("trip-ring"),
     roomProps: document.getElementById("room-props"),
     cgLayer: document.getElementById("cg-layer"),
     cgImg: document.getElementById("cg-img"),
@@ -313,13 +317,19 @@
     return "base";
   }
 
+  function pulseBookIcon() {
+    els.btnBook.classList.remove("hyp-pulse");
+    void els.btnBook.offsetWidth;
+    els.btnBook.classList.add("hyp-pulse");
+    setTimeout(() => els.btnBook.classList.remove("hyp-pulse"), 1750);
+  }
+
   function onNewHypothesis(h) {
-    playNoteCg(h, () => {
-      els.btnBook.classList.remove("hyp-pulse");
-      void els.btnBook.offsetWidth;
-      els.btnBook.classList.add("hyp-pulse");
-      setTimeout(() => els.btnBook.classList.remove("hyp-pulse"), 1750);
-    });
+    // Hipótese de ofício é serviço que alguém entregou na mão dela, não
+    // descoberta: entra quieta no livrinho, só com o pulso do ícone.
+    // A CG de anotar é pras hipóteses que ela levanta investigando.
+    if (!h || h.kind === "oficio") { pulseBookIcon(); return; }
+    playNoteCg(h, pulseBookIcon);
   }
 
   function playNoteCg(h, done) {
@@ -356,7 +366,11 @@
       els.cgImg.src = NOTE_CG[expr];
       els.cgLayer.classList.remove("hidden", "cg-stare", "cg-insert", "cg-prop", "cg-enter");
       void els.cgLayer.offsetWidth;
-      els.cgLayer.classList.add("cg-enter");
+      // Formato cartão (cg-insert): o mesmo padrão da CG do rasguinho,
+      // quadradinho emoldurado sobre a cena, não a CG dramática de tela
+      // cheia. O fechar-e-voar usa o retângulo real da imagem, então a
+      // animação parte do cartão sem ajuste.
+      els.cgLayer.classList.add("cg-enter", "cg-insert");
       // Segura o beat da anotação, fecha como um caderno e voa pro ícone.
       setTimeout(() => {
         if (noteCgSceneBusy()) { resetNoteCg(); done(); return; }
@@ -373,6 +387,7 @@
   }
 
   function resetNoteCg() {
+    els.cgLayer.classList.remove("cg-insert");
     els.cgImg.classList.remove("cg-note-close");
     els.cgImg.style.transition = "";
     els.cgImg.style.transform = "";
@@ -413,7 +428,7 @@
 
   function applyEffects(eff) {
     if (!eff) return;
-    const hypCountBefore = state.hypotheses.length;
+    const hypIdsBefore = new Set(state.hypotheses.map((h) => h.id));
     if (typeof eff.battery === "number") {
       state.battery = Math.max(0, Math.min(5, state.battery + eff.battery));
     }
@@ -459,8 +474,14 @@
       eff.hypEvidences.forEach((ev) => addHypEvidence(ev));
     }
     if (eff.focusHyp) state.focusedHypId = eff.focusHyp;
-    if (state.hypotheses.length > hypCountBefore) {
-      onNewHypothesis(state.hypotheses[state.hypotheses.length - 1]);
+    const newHyps = state.hypotheses.filter((h) => !hypIdsBefore.has(h.id));
+    if (newHyps.length > 0) {
+      // Se nasceu alguma hipótese de descoberta, a CG é dela; serviço
+      // de ofício sozinho entra quieto (só o pulso, via onNewHypothesis
+      // com a de ofício ou direto).
+      const discovery = newHyps.find((h) => h.kind !== "oficio");
+      if (discovery) onNewHypothesis(discovery);
+      else pulseBookIcon();
     }
     if (eff.advancePeriod && state.periodIndex < 2) {
       state.periodIndex += 1;
@@ -814,6 +835,11 @@
   }
 
   function renderDistrict(districtId) {
+    // O marcador "você está aqui" do mapa aponta pro último distrito
+    // de verdade onde ela estava (o mapa em si não é um lugar).
+    if (districtId === "mapa" && state.district && state.district !== "mapa") {
+      lastRealDistrict = state.district;
+    }
     state.interior = null;
     renderExploration(window.KORBIA_WORLD.districts[districtId], districtId, false);
     maybeAutomatoEncounter(lastLocationKey, `distrito:${districtId}`, districtId);
@@ -851,6 +877,7 @@
     "encontro_automato_carga"
   ];
   let lastLocationKey = null;
+  let lastRealDistrict = "sul";
   let transitionsSinceEncounter = 99;
 
   function automatoBudget() {
@@ -863,6 +890,22 @@
 
   function maybeAutomatoEncounter(prevKey, nextKey, nextDistrict) {
     if (!prevKey || prevKey === nextKey) return;
+    // Trava da abertura: encontro só depois que a exploração livre
+    // começa, ou seja, depois da intro_2 do Torno (que marca a flag
+    // openingDone e entrega as hipóteses de ofício). O fluxo novo
+    // inteiro (casa, viagem de câmera, oficina) fica antes desse marco.
+    // A checagem pela hipótese cobre saves antigos que já passaram da
+    // intro_2 sem a flag existir.
+    const openingFinished = state.flags.openingDone
+      || state.hypotheses.some((h) => h.id === "hyp_cilindro_sul");
+    if (!openingFinished) return;
+    // A primeira transição elegível depois da abertura só arma o
+    // contador: nada de encontro logo na primeira andada livre.
+    if (!state.flags.automatoArmed) {
+      state.flags.automatoArmed = true;
+      transitionsSinceEncounter = 0;
+      return;
+    }
     transitionsSinceEncounter += 1;
     if (nextDistrict === "mapa") return;
     if (transitionsSinceEncounter < 2) return;
@@ -898,8 +941,84 @@
       lights: (window.KORBIA_WORLD.interiorLights && window.KORBIA_WORLD.interiorLights[interior.bg]) || [],
       hotspots: interior.hotspots
     }, null, true);
+    // Manhã da abertura: o quarto se apresenta com a missão do beat,
+    // não com a frase genérica de exploração.
+    if (state.flags.opening && interiorId === "casa_resh") {
+      els.dialogueText.textContent = "Me ajeitar, pegar o que eu precisar e sair. A oficina do Sr. Torno fica lá no Leste.";
+    }
     maybeAutomatoEncounter(lastLocationKey, `interior:${interiorId}`, interior.district);
     lastLocationKey = `interior:${interiorId}`;
+  }
+
+  // Viagem de câmera da abertura (decisão do Rui): ao sair da casa dela
+  // na manhã do dia 1, o mapa cartográfico abre aproximado na casa
+  // (Sul), abre pro mapa inteiro, viaja e aproxima na oficina (Leste),
+  // e o fade entrega a cena do Torno já dentro da oficina. É
+  // cinematográfico: câmera sobre a arte do mapa, sem sprite dela
+  // andando. Clicar pula direto pro destino; com redução de movimento
+  // é corte seco. Acontece só nesta abertura (flag "opening") e não
+  // passa por renderDistrict/renderInterior, então nenhum encontro
+  // com Automático pode disparar no caminho.
+  let openingTripTimers = [];
+  let openingTripActive = false;
+
+  function startOpeningTrip() {
+    if (openingTripActive) return;
+    if (reducedMotion() || !els.tripLayer) { finishOpeningTrip(); return; }
+    openingTripActive = true;
+    const sulPt = { x: 39, y: 76 };
+    const lestePt = { x: 75, y: 39 };
+    const zoomAt = (p, s) => `translate(${50 - p.x * s}%, ${50 - p.y * s}%) scale(${s})`;
+    els.tripMap.src = window.KORBIA_WORLD.districts.mapa.bg;
+    els.tripRing.style.left = `${sulPt.x}%`;
+    els.tripRing.style.top = `${sulPt.y}%`;
+    els.tripRing.style.opacity = "1";
+    els.tripFrame.style.transition = "none";
+    els.tripFrame.style.transform = zoomAt(sulPt, 2.6);
+    els.tripLayer.classList.remove("hidden", "trip-fade");
+    els.stage.classList.add("tripping");
+    els.hotspotsLayer.innerHTML = "";
+    void els.tripFrame.offsetWidth;
+    const step = (ms, fn) => openingTripTimers.push(setTimeout(fn, ms));
+    const ease = "transform 1.5s cubic-bezier(0.45, 0, 0.2, 1)";
+    step(1150, () => {
+      els.tripFrame.style.transition = ease;
+      els.tripFrame.style.transform = zoomAt({ x: 50, y: 50 }, 1);
+    });
+    step(3350, () => {
+      els.tripFrame.style.transition = "transform 1.7s cubic-bezier(0.45, 0, 0.2, 1)";
+      els.tripFrame.style.transform = zoomAt(lestePt, 2.6);
+      els.tripRing.style.opacity = "0";
+    });
+    step(5650, finishOpeningTrip);
+  }
+
+  function finishOpeningTrip() {
+    openingTripTimers.forEach((t) => clearTimeout(t));
+    openingTripTimers = [];
+    openingTripActive = false;
+    delete state.flags.opening;
+    state.interior = "torno";
+    state.district = "leste";
+    lastLocationKey = "interior:torno";
+    lastRealDistrict = "leste";
+    startScene("intro_2");
+    if (els.tripLayer && !els.tripLayer.classList.contains("hidden")) {
+      els.tripLayer.classList.add("trip-fade");
+      setTimeout(() => {
+        els.tripLayer.classList.add("hidden");
+        els.tripLayer.classList.remove("trip-fade");
+        els.stage.classList.remove("tripping");
+      }, 560);
+    } else if (els.stage) {
+      els.stage.classList.remove("tripping");
+    }
+  }
+
+  if (els.tripLayer) {
+    els.tripLayer.addEventListener("click", () => {
+      if (openingTripActive) finishOpeningTrip();
+    });
   }
 
   // HUD da Resh em cena de diálogo (decisão do Rui): Carga Social,
@@ -968,6 +1087,16 @@
     els.hotspotsLayer.appendChild(tooltip);
 
     const triggerHotspot = (hs) => {
+      // Manhã da abertura, dentro da casa dela: sair de casa não é um
+      // goto comum, é o começo da viagem de câmera até a oficina; e a
+      // cama não dorme o dia, ela recusa e segue o beat.
+      if (state.flags.opening && state.interior === "casa_resh") {
+        if (hs.action.type === "goto") { startOpeningTrip(); return; }
+        if (hs.action.type === "scene" && hs.action.sceneId === "dormir_casa") {
+          startScene("casa_manha_cama");
+          return;
+        }
+      }
       if (hs.action.type === "goto") renderDistrict(hs.action.district);
       else if (hs.action.type === "interior") renderInterior(hs.action.interior);
       else if (hs.action.type === "scene") startScene(hs.action.sceneId);
@@ -978,7 +1107,9 @@
       if (hs.nav) {
         const navBtn = document.createElement("button");
         navBtn.className = "hotspot-nav";
-        navBtn.textContent = hs.label;
+        navBtn.textContent = (state.flags.opening && state.interior === "casa_resh" && hs.action.type === "goto")
+          ? "Sair de casa · ir à oficina do Sr. Torno ▸"
+          : hs.label;
         navBtn.addEventListener("click", () => triggerHotspot(hs));
         els.hotspotsLayer.appendChild(navBtn);
         return;
@@ -1061,6 +1192,25 @@
         });
       }
     });
+
+    // Marcador "você está aqui": peça do mapa, não da HUD. Um token
+    // redondo com o rostinho dela sobre o distrito onde ela está, com
+    // um brilho leve, no lugar das coordenadas que o mapa já usa pros
+    // distritos. Passarela das Estrelas não está no mapa grande, então
+    // lá o marcador simplesmente não aparece.
+    if (districtId === "mapa") {
+      const here = dist.hotspots.find((h) => h.action && h.action.district === lastRealDistrict);
+      if (here) {
+        const marker = document.createElement("div");
+        marker.className = "you-are-here";
+        marker.style.left = `${here.x}%`;
+        marker.style.top = `${here.y}%`;
+        marker.innerHTML =
+          `<span class="yah-token"><img src="${window.KORBIA_WORLD.portraits.resh}" alt="" /></span>` +
+          `<span class="yah-label">você está aqui</span>`;
+        els.hotspotsLayer.appendChild(marker);
+      }
+    }
 
     // Hide CG & fade portrait out smoothly; stage enters exploration mode
     els.cgLayer.classList.add("hidden");
@@ -1274,6 +1424,7 @@
       els.btnContinue.onclick = () => {
         const nextId = typeof scene.next === "function" ? scene.next() : scene.next;
         if (scene.sleepTransition) runSleepTransition(nextId);
+        else if (scene.gotoInterior) renderInterior(scene.gotoInterior);
         else startScene(nextId);
       };
     }

@@ -109,6 +109,89 @@ body {
   box-shadow: 0 14px 36px rgba(15, 10, 5, 0.68), inset 0 0 18px rgba(176, 125, 60, 0.22);
   animation: cgPop 0.28s ease-out;
 }
+/* Viagem de câmera da abertura: o mapa cartográfico em tela cheia com
+   o quadro (frame) recebendo os zooms/pans via transform em JS. O anel
+   marca a casa dela no Sul enquanto a câmera está aproximada lá. */
+#trip-layer {
+  position: absolute; inset: 0; z-index: 8;
+  overflow: hidden;
+  background: #171008;
+  cursor: pointer;
+  transition: opacity 0.5s ease;
+}
+#trip-layer.trip-fade { opacity: 0; }
+#trip-frame {
+  position: absolute; inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+#trip-map {
+  width: 100%; height: 100%; object-fit: fill; display: block;
+}
+#trip-ring {
+  position: absolute;
+  width: 7%;
+  aspect-ratio: 1;
+  border: 3px solid rgba(255, 214, 140, 0.95);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 24px rgba(255, 196, 100, 0.8), inset 0 0 18px rgba(255, 196, 100, 0.45);
+  transition: opacity 0.6s ease;
+  animation: tripRingPulse 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes tripRingPulse {
+  0%, 100% { box-shadow: 0 0 16px rgba(255, 196, 100, 0.55), inset 0 0 12px rgba(255, 196, 100, 0.35); }
+  50% { box-shadow: 0 0 30px rgba(255, 196, 100, 0.95), inset 0 0 22px rgba(255, 196, 100, 0.55); }
+}
+/* Durante a viagem, a caixa de diálogo e a HUD fixada recolhem:
+   é cinema, não console. */
+#stage.tripping #dialogue-box,
+#stage.tripping .hud-pinned {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Marcador "você está aqui" do mapa cartográfico: token redondo com o
+   rostinho dela e anel de brilho leve, peça do mapa (não da HUD). */
+.you-are-here {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.you-are-here .yah-token {
+  position: relative;
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(214, 164, 92, 0.95);
+  background: #efe4cb;
+  animation: yahGlow 2.2s ease-in-out infinite;
+}
+.you-are-here .yah-token img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  display: block;
+}
+@keyframes yahGlow {
+  0%, 100% { box-shadow: 0 4px 14px rgba(15, 10, 5, 0.65), 0 0 0 3px rgba(255, 226, 160, 0.22), 0 0 10px rgba(255, 196, 100, 0.3); }
+  50% { box-shadow: 0 4px 14px rgba(15, 10, 5, 0.65), 0 0 0 6px rgba(255, 226, 160, 0.06), 0 0 24px rgba(255, 196, 100, 0.6); }
+}
+.you-are-here .yah-label {
+  margin-top: 3px;
+  font-family: "Caveat", cursive;
+  font-size: 17px;
+  line-height: 1;
+  color: #fdf3d0;
+  text-shadow: 0 1px 4px rgba(10, 6, 2, 0.9), 0 0 10px rgba(10, 6, 2, 0.6);
+  white-space: nowrap;
+}
+
 /* CG dela anotando (3d): a imagem fecha como um caderno antes de
    encolher e voar até o ícone do livrinho (voo em JS, flyNoteCgToBook). */
 #cg-img.cg-note-close {

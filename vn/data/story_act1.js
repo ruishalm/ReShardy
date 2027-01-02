@@ -8,12 +8,12 @@ window.KORBIA_SCENES = {
     next: "abertura_2"
   },
   abertura_2: {
-    district: "leste",
+    district: "sul",
     bg: "../referencias/21_distrito_sul_cogumelos_dourados.jpg",
     speaker: "Korbia",
     portrait: null,
     text: "Entre vapores de caldeira, cilindros de pasta nutritiva e lanternas acesas ao cair da noite, os Cogs atravessam as pontes em silêncio absoluto. Ninguém espera resposta deles, nem olhar de volta. Nessa rotina quente e barulhenta vive Reshardy, a faz-tudo que Korbia chama quando alguma coisa quebra.",
-    next: "intro_1"
+    next: "casa_manha_1"
   },
   intro_1: {
     solo: true,
@@ -31,6 +31,7 @@ window.KORBIA_SCENES = {
     portrait: "torno",
     pos: "right",
     effects: {
+      setFlag: "openingDone",
       addHyp: {
         id: "hyp_cilindro_sul",
         kind: "oficio",
@@ -55,6 +56,45 @@ window.KORBIA_SCENES = {
       { label: "Começar a explorar Korbia pelo Mapa", next: null, gotoDistrict: "mapa" },
       { label: "Já conversar com o Sr. Torno na oficina", next: "leste_torno" }
     ]
+  },
+
+  // Abertura reformulada: o dia começa na casa dela, no Sul. As duas
+  // narrações de mundo (abertura_1/2) caem neste beat dela acordando;
+  // daqui ela entra no quarto clicável (gotoInterior) em modo abertura
+  // (flag "opening") e a saída da casa dispara a viagem de câmera até
+  // a oficina, onde a intro_2 acontece. Textos novos = PROPOSTA.
+  casa_manha_1: {
+    solo: true,
+    district: "sul",
+    bg: "../referencias/38_lugar_quarto_resh.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    effects: { setFlag: "opening" },
+    text: "O sol entra pela escotilha junto com o vapor das caldeiras e o rangido dos cabos. Acordo devagar, no meu quarto de casco no Sul, com a cidade inteira balançando embaixo da cama. Mais um dia de corre em Korbia.",
+    next: "casa_manha_2"
+  },
+  casa_manha_2: {
+    solo: true,
+    district: "sul",
+    bg: "../referencias/38_lugar_quarto_resh.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Levanto, lavo o rosto na bacia e prendo as ferramentas na cintura. O Sr. Torno me espera na oficina dele, lá no Leste, e chefe de oficina não gosta de esperar. Antes de sair, deixa eu me ajeitar por aqui.",
+    gotoInterior: "casa_resh"
+  },
+  // Clicar na cama durante a manhã da abertura não dorme o dia inteiro:
+  // ela mesma se recusa e o jogador volta pro quarto.
+  casa_manha_cama: {
+    solo: true,
+    district: "sul",
+    bg: "../referencias/38_lugar_quarto_resh.jpg",
+    speaker: "Reshardy",
+    portrait: "resh",
+    pos: "left",
+    text: "Nem pensar. Acabei de levantar e a cama já quer me convencer a ficar. O Torno me espera do outro lado da cidade, e essa cama que me aguarde até a noite.",
+    next: null
   },
 
   leste_torno: {
