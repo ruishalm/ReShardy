@@ -13,6 +13,9 @@ body {
   background: #140f0b; color: var(--ink);
   font-family: Georgia, "Times New Roman", serif;
   height: 100vh; height: 100dvh; overflow: hidden; user-select: none;
+  /* Chrome/Android infla a fonte quando acha a página "não otimizada"
+     (font boosting); desligado aqui porque o palco é dimensionado à mão. */
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
 #app { position: relative; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; }
 .hidden { display: none !important; }
@@ -462,6 +465,10 @@ body {
   box-shadow: 0 14px 36px rgba(0,0,0,0.65);
   padding: 0; z-index: 15; transition: opacity 0.25s ease;
   pointer-events: none;
+  /* A caixa NUNCA engole a cena: teto de altura e o texto rola por dentro
+     (no celular em paisagem a narração longa cobria a arte inteira). */
+  max-height: calc(100% - 64px);
+  display: flex; flex-direction: column;
 }
 #dialogue-box.box-enter { animation: dialogueBoxRise 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes dialogueBoxRise {
@@ -473,6 +480,7 @@ body {
   display: flex; flex-direction: column;
   position: relative; z-index: 2;
   pointer-events: auto;
+  flex: 1 1 auto; min-height: 0;
 }
 
 /* Painted pipe-and-gear corner clusters sitting ON the frame corners and
@@ -648,6 +656,8 @@ body {
 #dialogue-text {
   font-size: 17px; line-height: 1.55; color: var(--ink);
   margin: 12px 4px 10px; min-height: 52px; cursor: pointer;
+  /* Com a caixa no teto de altura, quem passa do espaço rola aqui dentro. */
+  overflow-y: auto; scrollbar-width: thin;
 }
 #dialogue-box.console-only #dialogue-text {
   min-height: 0; font-size: 14px; font-style: italic; color: var(--ink-soft); cursor: default;
@@ -1377,6 +1387,24 @@ body {
 #esc-card .btn-primary { width: 100%; padding: 11px; }
 #esc-msg { text-align: center; font-style: italic; font-size: 13px; min-height: 18px; color: var(--ink-soft); }
 #esc-hint { text-align: center; font-size: 11px; color: var(--ink-soft); }
+
+/* Tela baixa (celular em paisagem tem ~400px de altura e 900+ de largura,
+   então a regra de largura do celular não pega): moldura fina e fonte menor
+   que nem no celular em retrato, pra caixa não engolir a cena. */
+@media (max-height: 540px) {
+  #dialogue-box {
+    width: min(980px, calc(100% - 110px));
+    bottom: calc(26px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    border-width: 42px; border-image-width: 42px;
+  }
+  #dialogue-inner { margin: -28px -22px -24px; }
+  .frame-corner { width: 108px; }
+  .corner-tl { top: -62px; left: -62px; }
+  .corner-tr { top: -62px; right: -62px; }
+  .corner-bl { bottom: -62px; left: -62px; }
+  .corner-br { bottom: -62px; right: -62px; }
+  #dialogue-text { font-size: 15px; line-height: 1.5; }
+}
 
 /* Phone: thinner frame, smaller instruments, book turns upright */
 @media (max-width: 720px) {
