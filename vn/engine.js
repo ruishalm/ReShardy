@@ -594,16 +594,32 @@
     return { ok: true };
   }
 
+  // Carga Social nos tubos de verdade: o par de tubos nixie em
+  // aquarela da folha 37 de elementos de UI (um aceso, um apagado),
+  // recortado da arte do Rui. O número continua sendo "quantos tubos
+  // acesos" (0–5), sem dígitos — o par casado da folha é justamente
+  // os dois estados. Os <img> são reaproveitados entre renders pra
+  // troca de estado animar (brilho/opacidade) em vez de piscar seco.
+  const NIXIE_ON = "assets/ui/tubo-nixie-aceso.webp";
+  const NIXIE_OFF = "assets/ui/tubo-nixie-apagado.webp";
+
   function renderNixie(container, value, max) {
-    container.innerHTML = "";
-    for (let i = 0; i < max; i++) {
-      const tube = document.createElement("span");
-      tube.className = "nixie-tube" + (i < value ? " on" : "");
-      const filament = document.createElement("span");
-      filament.className = "nixie-filament";
-      tube.appendChild(filament);
-      container.appendChild(tube);
+    if (container.childElementCount !== max) {
+      container.innerHTML = "";
+      for (let i = 0; i < max; i++) {
+        const img = document.createElement("img");
+        img.className = "nixie-tube-img";
+        img.alt = "";
+        img.src = NIXIE_OFF;
+        container.appendChild(img);
+      }
     }
+    Array.from(container.children).forEach((img, i) => {
+      const on = i < value;
+      const src = on ? NIXIE_ON : NIXIE_OFF;
+      if (img.getAttribute("src") !== src) img.src = src;
+      img.classList.toggle("on", on);
+    });
   }
 
   // Needle sweep: green on the left, yellow on top, red on the right,
@@ -717,13 +733,35 @@
     els.dialogueText.innerHTML = html;
   }
 
+  // O clique que ABRE uma cena (escolha, Continuar, hotspot) sobe pelo
+  // #stage/#dialogue-box no mesmo evento em que o typeText da cena nova
+  // começa — sem guarda, esse mesmo clique completava a digitação
+  // recém-nascida na hora, e o efeito só se via no primeiro texto do
+  // jogo (aberto pelo botão do título, fora do palco). A guarda cobre
+  // a janela do evento atual: o borbulhar é síncrono, então quando um
+  // clique de verdade do jogador chega, ela já caiu.
+  let typeClickGuard = false;
+
   function typeText(text, onDone) {
     if (typeTimer) clearInterval(typeTimer);
     fullText = text;
-    isTyping = true;
     typeDoneCallback = onDone || null;
+    // Reduced-motion: sem digitação — o texto inteiro aparece direto.
+    if (reducedMotion()) {
+      isTyping = false;
+      els.dialogueText.textContent = text;
+      const cb = typeDoneCallback;
+      typeDoneCallback = null;
+      if (cb) cb();
+      return;
+    }
+    isTyping = true;
     els.dialogueText.textContent = "";
+    typeClickGuard = true;
+    setTimeout(() => { typeClickGuard = false; }, 0);
     let idx = 0;
+    // Metade da velocidade antiga (era 2 letras a cada 18ms): a
+    // digitação agora corre o jogo inteiro, então ela respira.
     typeTimer = setInterval(() => {
       idx += 2;
       if (idx >= fullText.length) {
@@ -731,13 +769,15 @@
       } else {
         renderTyped(idx);
       }
-    }, 18);
+    }, 36);
   }
 
   // Clique em qualquer parte da caixa de diálogo ou do palco durante a
   // digitação: completa a frase na hora, sem avançar. O avanço continua
-  // sendo pelo Continuar/escolhas, depois do texto completo.
+  // sendo pelo Continuar/escolhas, depois do texto completo. O clique
+  // que iniciou a cena atual não conta (ver typeClickGuard acima).
   const completeTypingOnClick = () => {
+    if (typeClickGuard) return;
     if (isTyping) stopTyping();
   };
   els.dialogueBox.addEventListener("click", completeTypingOnClick);
@@ -968,7 +1008,7 @@
     startScene(AUTOMATO_VARIANTS[idx]);
   }
 
-  function renderInterior(interiorId) {
+  function renderInterior(interiorId, opts) {
     const interior = window.KORBIA_WORLD.interiors && window.KORBIA_WORLD.interiors[interiorId];
     if (!interior) {
       renderDistrict(state.district);
@@ -986,6 +1026,24 @@
     // não com a frase genérica de exploração.
     if (state.flags.opening && interiorId === "casa_resh") {
       els.dialogueText.textContent = "Me ajeitar, pegar o que eu precisar e sair. A oficina do Sr. Torno fica lá no Leste.";
+      // Pré-carrega a arte do mapa: a viagem de câmera da saída abre
+      // a camada por cima dela, sem esperar a imagem chegar.
+      const preTrip = new Image();
+      preTrip.src = window.KORBIA_WORLD.districts.mapa.bg;
+    }
+    // Lugar com dono não é lugar fantasma (regra do Rui): entrar num
+    // interior com personagem residente já começa o papo com ele — a
+    // cena-hub (entryScene nos dados) roteia pra intro na primeira
+    // visita e pro menu normal nas seguintes. O quarto da Resh não
+    // tem entryScene: continua abrindo como área clicável. O retorno
+    // de fim de cena (fromReturn) NÃO recomeça o papo — é ele que
+    // devolve a Resh pra tela do lugar quando a conversa acaba. Com
+    // auto-início, o encontro com Automático não dispara por cima:
+    // ele espera a próxima transição de verdade.
+    if (interior.entryScene && !(opts && opts.fromReturn)) {
+      lastLocationKey = `interior:${interiorId}`;
+      startScene(interior.entryScene);
+      return;
     }
     maybeAutomatoEncounter(lastLocationKey, `interior:${interiorId}`, interior.district);
     lastLocationKey = `interior:${interiorId}`;
@@ -1034,7 +1092,11 @@
     step(5650, finishOpeningTrip);
   }
 
+  let openingTripFinishing = false;
+
   function finishOpeningTrip() {
+    if (openingTripFinishing) return;
+    openingTripFinishing = true;
     openingTripTimers.forEach((t) => clearTimeout(t));
     openingTripTimers = [];
     openingTripActive = false;
@@ -1043,16 +1105,26 @@
     state.district = "leste";
     lastLocationKey = "interior:torno";
     lastRealDistrict = "leste";
-    startScene("intro_2");
+    // A cena do Torno só começa DEPOIS que a camada da viagem some
+    // por completo: antes ela renderizava (e digitava) embaixo do
+    // fade de 560ms do mapa, e o jogador via a oficina nascer
+    // borrada através da viagem fechando — um flash ilegível antes
+    // do Torno entrar. Agora a viagem fecha, e aí a cena entra limpa.
+    const arrive = () => {
+      openingTripFinishing = false;
+      startScene("intro_2");
+    };
     if (els.tripLayer && !els.tripLayer.classList.contains("hidden")) {
       els.tripLayer.classList.add("trip-fade");
       setTimeout(() => {
         els.tripLayer.classList.add("hidden");
         els.tripLayer.classList.remove("trip-fade");
         els.stage.classList.remove("tripping");
+        arrive();
       }, 560);
-    } else if (els.stage) {
-      els.stage.classList.remove("tripping");
+    } else {
+      if (els.stage) els.stage.classList.remove("tripping");
+      arrive();
     }
   }
 
@@ -1290,8 +1362,9 @@
     if (!sceneId) {
       // Fim de interação: se a Resh está dentro de um lugar, volta pra tela
       // do lugar (interior), não pra rua. Sair do lugar é pelo hotspot de
-      // saída do interior.
-      if (state.interior) renderInterior(state.interior);
+      // saída do interior. O fromReturn impede o auto-início do papo do
+      // dono disparar de novo no mesmo instante (ver renderInterior).
+      if (state.interior) renderInterior(state.interior, { fromReturn: true });
       else renderDistrict(state.district);
       return;
     }
@@ -2044,6 +2117,11 @@
     const skipped = (node) => {
       let el = node.parentElement;
       while (el && el !== els.bookContent) {
+        // Os cartões do mapa são <button> por fora, mas o nome e a
+        // legenda são a caligrafia dela no croqui — escrita do mundo,
+        // entram na máscara como o resto do caderno. Os demais botões
+        // (Seguir, virar página) são sistema e ficam de fora.
+        if (el.classList && el.classList.contains("sketch-card")) return false;
         if (el.tagName === "BUTTON" || el.tagName === "SVG") return true;
         if (el.classList.contains("daily-check") || el.classList.contains("inv-flip")) return true;
         el = el.parentElement;
@@ -2067,7 +2145,14 @@
     const blocks = [];
     bookMaskTextNodes().forEach((node) => {
       const full = node.nodeValue;
-      const frag = document.createDocumentFragment();
+      // As letras mascaradas moram num invólucro inline único por nó
+      // de texto: sem ele, cada letra vira um item flex solto dentro
+      // de pais flex (a lista do dia, por exemplo) e a linha não
+      // quebra — o texto estourava a página e cortava no meio da
+      // frase. Dentro do invólucro as letras são texto corrido e
+      // quebram de linha normalmente.
+      const wrap = document.createElement("span");
+      wrap.className = "rune-mask-text";
       const spans = [];
       for (let i = 0; i < full.length; i++) {
         const s = document.createElement("span");
@@ -2078,9 +2163,9 @@
           s.textContent = full[i];
         }
         spans.push({ el: s, ch: full[i] });
-        frag.appendChild(s);
+        wrap.appendChild(s);
       }
-      node.parentNode.replaceChild(frag, node);
+      node.parentNode.replaceChild(wrap, node);
       blocks.push(spans);
     });
     if (!blocks.length) return;
@@ -2100,7 +2185,7 @@
         i += 2;
         if (i - RUNE_WINDOW >= maxLen) cancelBookSweep();
       }, 16);
-    }, 1100);
+    }, 550);
   }
 
   function openBook(tab) {
@@ -2270,7 +2355,9 @@
     "assets/cg/zoio-entrega.webp",
     "assets/cg/zoio-cabisbaixo.webp",
     "assets/cg/zoio-olho-firme.webp",
-    "assets/cg/resh-rasgo-cotovelo.webp"
+    "assets/cg/resh-rasgo-cotovelo.webp",
+    "assets/ui/tubo-nixie-aceso.webp",
+    "assets/ui/tubo-nixie-apagado.webp"
   ].forEach((src) => {
     const img = new Image();
     img.src = src;

@@ -612,35 +612,19 @@ body {
   letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass-bright);
 }
 .nixie-tubes { display: flex; gap: 3px; align-items: flex-end; }
-.nixie-tube {
-  width: 11px; height: 20px; border-radius: 6px 6px 2px 2px; position: relative; overflow: hidden;
-  background: linear-gradient(100deg, rgba(255,255,255,0.16), rgba(255,255,255,0.03) 38%, rgba(120,85,50,0.14));
-  border: 1.5px solid #9a7648;
-  transition: box-shadow 0.35s ease, border-color 0.35s ease, background 0.35s ease;
+/* Tubos de verdade agora: o par aquarela da folha 37 (aceso/apagado)
+   no lugar do vidro desenhado em CSS. A troca de estado anima o
+   brilho e a opacidade — o tubo "esfria" e "aquece" em vez de piscar
+   seco — e a arte já traz o vidro, a espiral e a base de latão. */
+.nixie-tube-img {
+  height: 32px; width: auto; display: block;
+  filter: brightness(0.92);
+  opacity: 0.88;
+  transition: filter 0.35s ease, opacity 0.35s ease;
 }
-.nixie-tube::before {
-  content: ""; position: absolute; top: 2px; left: 1px; width: 2px; height: 12px;
-  border-radius: 2px; z-index: 2;
-  background: linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0.05));
-}
-.nixie-tube::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; z-index: 2;
-  background: linear-gradient(180deg, #c99a58, #7d5527); border-top: 1px solid #54381a;
-}
-.nixie-filament {
-  position: absolute; left: 50%; top: 3px; width: 5px; height: 9px;
-  transform: translateX(-50%); border: 1.5px solid rgba(150,118,84,0.75);
-  border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
-  transition: border-color 0.35s ease, box-shadow 0.35s ease;
-}
-.nixie-tube.on {
-  border-color: #ffd38c;
-  background: radial-gradient(ellipse at 50% 42%, rgba(255,176,66,0.5), rgba(255,122,26,0.22) 58%, rgba(120,60,16,0.18));
-  box-shadow: 0 0 11px rgba(255,150,40,0.85), inset 0 0 8px rgba(255,196,96,0.85);
-}
-.nixie-tube.on .nixie-filament {
-  border-color: #ffc46b;
-  box-shadow: 0 0 6px rgba(255,160,50,0.95), inset 0 0 4px rgba(255,190,90,0.9);
+.nixie-tube-img.on {
+  filter: brightness(1.06) drop-shadow(0 0 5px rgba(255, 150, 40, 0.55));
+  opacity: 1;
 }
 @keyframes nixieFlicker {
   0% { filter: brightness(1.7); } 35% { filter: brightness(0.75); }
